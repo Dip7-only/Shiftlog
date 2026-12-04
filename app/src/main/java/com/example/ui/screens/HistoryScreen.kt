@@ -48,9 +48,7 @@ import com.example.ui.components.ShiftLogDimens
 import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.WorkRecordRowItem
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.FreshMint
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 import com.example.ui.viewmodel.HistoryFilterState
@@ -216,7 +214,7 @@ fun HistoryScreen(
             }
         }
 
-        // Liquid Glass Midnight Plum Filtered Totals Strip
+        // Midnight Plum Filtered Totals Strip
         item {
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(22.dp),
@@ -287,7 +285,7 @@ fun HistoryScreen(
 private fun HistorySummaryCell(
     label: String,
     value: String,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {

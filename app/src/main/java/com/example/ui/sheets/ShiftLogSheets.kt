@@ -1,6 +1,5 @@
 package com.example.ui.sheets
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,6 +52,7 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.ui.components.ConfirmDangerDialog
 import com.example.ui.components.EmptyStatePanel
+import com.example.ui.components.ErrorStateBanner
 import com.example.ui.components.KeyValueDividerRow
 import com.example.ui.components.LiquidGlassIconButton
 import com.example.ui.components.LiquidGlassPlumPanel
@@ -64,11 +65,8 @@ import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogTextField
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.WorkRecordRowItem
-import com.example.ui.theme.CloudWhite
-import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 import com.example.ui.theme.TabularAmountStyle
@@ -179,11 +177,10 @@ fun WorkFormSheet(
                 onClose = onDismiss,
             )
 
-            // Live Financial Preview Banner in Doomsday Forged Liquid Glass
+            // Live Financial Preview Banner in Midnight Plum Liquid Glass
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(22.dp),
                 padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                showKrackleEdges = false,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -229,8 +226,8 @@ fun WorkFormSheet(
                 ShiftLogTextField(
                     value = location,
                     onValueChange = { location = it; errorMsg = null },
-                    label = "Work Location / Venue *",
-                    placeholder = "e.g. Grand Palace Banquet Hall",
+                    label = "Work Location / Venue (Optional)",
+                    placeholder = "e.g. Grand Palace Hall or Banquet Catering",
                     modifier = Modifier.testTag("work_location_input"),
                 )
                 if (recentLocations.isNotEmpty()) {
@@ -263,8 +260,8 @@ fun WorkFormSheet(
                 ShiftLogTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = "Event / Role (Optional)",
-                    placeholder = "e.g. Evening wedding reception service",
+                    label = "Role / Service Type (Optional)",
+                    placeholder = "e.g. Banquet service, buffet counter, setup",
                 )
             }
 
@@ -401,18 +398,7 @@ fun WorkFormSheet(
             }
 
             if (!errorMsg.isNullOrBlank()) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = c.roseSoft,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = errorMsg.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.rose,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
+                ErrorStateBanner(message = errorMsg.orEmpty())
             }
 
             Row(
@@ -428,10 +414,6 @@ fun WorkFormSheet(
                     text = if (isEdit) "Update Work" else "Save Work",
                     onClick = {
                         val agreedMinor = CurrencyFormatter.parseToMinorUnits(agreedInput)
-                        if (location.isBlank()) {
-                            errorMsg = "Please enter the work location."
-                            return@PrimaryMintButton
-                        }
                         if (agreedMinor == null || agreedMinor <= 0L) {
                             errorMsg = "Please enter a valid work payment greater than 0."
                             return@PrimaryMintButton
@@ -444,11 +426,12 @@ fun WorkFormSheet(
                             errorMsg = "Tips and expense fields must be valid non-negative numbers."
                             return@PrimaryMintButton
                         }
+                        val effectiveLocation = location.trim().ifBlank { description.trim().ifBlank { "Catering Shift" } }
                         if (isEdit && editingWork != null) {
                             onSaveEdit(
                                 editingWork.work.id,
                                 workDate,
-                                location,
+                                effectiveLocation,
                                 description,
                                 agreedMinor,
                                 takenBy,
@@ -472,7 +455,7 @@ fun WorkFormSheet(
                             }
                             onSaveNew(
                                 workDate,
-                                location,
+                                effectiveLocation,
                                 description,
                                 agreedMinor,
                                 initRec,
@@ -496,8 +479,6 @@ fun WorkFormSheet(
         }
     }
 }
-
-private val ColorRoseHex = androidx.compose.ui.graphics.Color(0xFFFB7185)
 
 private fun parseOptionalMoney(raw: String): Long? {
     if (raw.isBlank()) return 0L
@@ -541,7 +522,7 @@ fun WorkDetailSheet(
                 onClose = onDismiss,
             )
 
-            // Doomsday Forged Titanium Summary Banner
+            // Midnight Plum Summary Panel
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(24.dp),
                 padding = PaddingValues(18.dp),
@@ -595,7 +576,7 @@ fun WorkDetailSheet(
                 ShiftLogCard {
                     Text("Shift Details", style = MaterialTheme.typography.titleSmall, color = c.ink)
                     Spacer(modifier = Modifier.height(6.dp))
-                    if (item.work.description.isNotBlank()) KeyValueDividerRow("Event / Role", item.work.description)
+                    if (item.work.description.isNotBlank()) KeyValueDividerRow("Role / Service", item.work.description)
                     if (item.work.takenByPerson.isNotBlank()) KeyValueDividerRow("Taken By", item.work.takenByPerson)
                     if (item.work.paymentResponsiblePerson.isNotBlank()) KeyValueDividerRow("Payer", item.work.paymentResponsiblePerson)
                     if (item.work.notes.isNotBlank()) {
@@ -634,8 +615,8 @@ fun WorkDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(ShiftLogIcons.Plus, contentDescription = null, tint = c.obsidianVoid, modifier = Modifier.size(16.dp))
-                            Text("Add Payment", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = c.obsidianVoid)
+                            Icon(ShiftLogIcons.Plus, contentDescription = null, tint = MidnightPlum, modifier = Modifier.size(16.dp))
+                            Text("Add Payment", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MidnightPlum)
                         }
                     }
                 }
@@ -743,7 +724,7 @@ fun WorkDetailSheet(
 private fun DetailHeroStat(
     label: String,
     value: String,
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
 ) {
     Column {
         Text(label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = SurfaceWhite.copy(alpha = 0.65f))
@@ -856,9 +837,7 @@ fun PaymentFormSheet(
             }
 
             if (!errorMsg.isNullOrBlank()) {
-                Surface(shape = RoundedCornerShape(14.dp), color = c.roseSoft, modifier = Modifier.fillMaxWidth()) {
-                    Text(errorMsg.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.rose, modifier = Modifier.padding(12.dp))
-                }
+                ErrorStateBanner(message = errorMsg.orEmpty())
             }
 
             Row(
@@ -977,6 +956,7 @@ fun RestoreBackupSheet(
     onDismiss: () -> Unit,
 ) {
     val c = ShiftLogThemeTokens.colors
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -1040,8 +1020,8 @@ private fun LiquidGlassSheetDragHandle() {
                 .height(4.dp)
                 .clip(CircleShape)
                 .background(
-                    if (c.isDark) c.mint.copy(alpha = 0.45f)
-                    else c.plumHero.copy(alpha = 0.24f)
+                    if (c.isDark) SurfaceWhite.copy(alpha = 0.28f)
+                    else c.inkMuted.copy(alpha = 0.28f)
                 ),
         )
     }

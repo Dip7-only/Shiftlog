@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +43,6 @@ import com.example.ui.components.ShiftLogDimens
 import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.WorkRecordRowItem
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
 
@@ -74,7 +71,7 @@ fun PaymentsScreen(
         contentPadding = shiftLogScrollContentPadding(hasFab = true, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        // Received & Pending summary tiles
+        // 1. Received & Pending Summary Tiles
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -101,7 +98,7 @@ fun PaymentsScreen(
             }
         }
 
-        // Payment Status Distribution Card
+        // 2. Payment Status Distribution Card
         item {
             ShiftLogCard {
                 SectionHeader(
@@ -117,7 +114,7 @@ fun PaymentsScreen(
             }
         }
 
-        // Segmented Pills: Pending Dues vs Payment History
+        // 3. Segmented Pills: Pending Dues vs Payment History
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -138,7 +135,7 @@ fun PaymentsScreen(
             }
         }
 
-        // Active Tab List
+        // 4. Active Tab List
         if (selectedTab == 0) {
             item {
                 ShiftLogCard(padding = PaddingValues(0.dp)) {
@@ -160,7 +157,7 @@ fun PaymentsScreen(
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = c.mint,
-                                            contentColor = c.obsidianVoid,
+                                            contentColor = MidnightPlum,
                                         ),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier.testTag("quick_pay_${item.work.id}"),

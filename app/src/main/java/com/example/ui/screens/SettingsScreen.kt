@@ -1,12 +1,9 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,12 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,16 +27,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.data.preferences.DoomsdayRealm
-import com.example.data.preferences.KrackleIntensity
 import com.example.data.preferences.ThemeMode
 import com.example.data.preferences.UserPreferences
 import com.example.domain.CurrencyOption
@@ -58,19 +48,8 @@ import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.components.ShiftLogWordmark
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.AsgardGold
-import com.example.ui.theme.CerebroViolet
-import com.example.ui.theme.CinematicEyebrowStyle
-import com.example.ui.theme.CosmicPlasma
-import com.example.ui.theme.DoomEmerald
-import com.example.ui.theme.DoomMysticGold
-import com.example.ui.theme.OpticRuby
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SolarNova
-import com.example.ui.theme.StormCyan
 import com.example.ui.theme.SurfaceWhite
-import com.example.ui.theme.VanguardCobalt
-import com.example.ui.theme.VibraniumAmber
 
 @Composable
 fun SettingsScreen(
@@ -78,8 +57,6 @@ fun SettingsScreen(
     totalWorksCount: Int,
     onBack: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
-    onRealmChange: (DoomsdayRealm) -> Unit,
-    onKrackleIntensityChange: (KrackleIntensity) -> Unit,
     onCurrencyChange: (CurrencyOption) -> Unit,
     onExportJsonBackup: () -> Unit,
     onImportJsonBackup: () -> Unit,
@@ -99,11 +76,11 @@ fun SettingsScreen(
         contentPadding = shiftLogScrollContentPadding(hasFab = false),
         verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        // Unified Top App Bar
+        // 1. Unified Top App Bar
         item {
             ShiftLogTopAppBar(
                 title = "Profile & Settings",
-                subtitle = "Doomsday themes, Kirby Krackle FX, currency & backups",
+                subtitle = "Appearance, currency, backups & privacy",
                 leading = {
                     LiquidGlassIconButton(
                         icon = ShiftLogIcons.ArrowBack,
@@ -115,10 +92,10 @@ fun SettingsScreen(
             )
         }
 
-        // SHIFTLOG Doomsday Cinematic Edition Brand Identity Banner
+        // 2. SHIFTLOG Brand Identity Card
         item {
             LiquidGlassPlumPanel(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
                 padding = PaddingValues(18.dp),
             ) {
                 Row(
@@ -128,135 +105,35 @@ fun SettingsScreen(
                 ) {
                     ShiftLogBrandMark(size = 54.dp)
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            ShiftLogWordmark(
-                                onDarkSurface = true,
-                                logoHeight = 20.dp,
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = c.mint.copy(alpha = 0.16f),
-                                border = BorderStroke(1.dp, c.mint.copy(alpha = 0.48f)),
-                            ) {
-                                Text(
-                                    text = "DOOMSDAY",
-                                    style = CinematicEyebrowStyle.copy(fontSize = 8.sp, letterSpacing = 1.2.sp),
-                                    color = c.mint,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(5.dp))
+                        ShiftLogWordmark(
+                            onDarkSurface = true,
+                            logoHeight = 20.dp,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${preferences.doomsdayRealm.title} • $totalWorksCount saved ${if (totalWorksCount == 1) "record" else "records"}",
+                            text = "Your Work. Your Money. Your Records.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = SurfaceWhite.copy(alpha = 0.78f),
+                            color = SurfaceWhite.copy(alpha = 0.80f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "$totalWorksCount saved ${if (totalWorksCount == 1) "record" else "records"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = c.mint,
                         )
                     }
                 }
             }
         }
 
-        // Doomsday Ensemble Atmosphere Selector (Doctor Doom, Thor, Vanguard, Fantastic Four, X-Men)
+        // 3. Appearance (Light / Dark / System)
         item {
             ShiftLogCard {
                 SectionHeader(
-                    title = "Doomsday Ensemble Atmosphere",
-                    subtitle = "Character-inspired lighting, Liquid Glass rim & energy aura",
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DoomsdayRealm.entries.forEach { realm ->
-                        val selected = preferences.doomsdayRealm == realm
-                        val (swatchA, swatchB) = realmSwatches(realm)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    if (selected) c.mintSoft.copy(alpha = if (c.isDark) 0.75f else 0.90f)
-                                    else c.surfaceMuted.copy(alpha = if (c.isDark) 0.40f else 0.50f)
-                                )
-                                .border(
-                                    width = if (selected) 1.25.dp else 1.dp,
-                                    color = if (selected) swatchA.copy(alpha = 0.85f) else c.border.copy(alpha = 0.65f),
-                                    shape = RoundedCornerShape(16.dp),
-                                )
-                                .clickable { onRealmChange(realm) }
-                                .padding(horizontal = 12.dp, vertical = 11.dp)
-                                .testTag("realm_option_${realm.code}"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Brush.linearGradient(listOf(swatchA, swatchB)))
-                                    .border(1.2.dp, SurfaceWhite.copy(alpha = 0.45f), CircleShape),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = realm.title,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                                    ),
-                                    color = c.ink,
-                                )
-                                Text(
-                                    text = realm.inspiration,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = c.inkMuted,
-                                )
-                            }
-                            if (selected) {
-                                Icon(
-                                    imageVector = ShiftLogIcons.CheckCircle,
-                                    contentDescription = "Selected atmosphere",
-                                    tint = c.mintText,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Kirby Krackle Energy Interactions & Surface Luminance
-        item {
-            ShiftLogCard {
-                SectionHeader(
-                    title = "Kirby Krackle Energy FX",
-                    subtitle = "Doctor Doom-inspired cosmic touch bursts & edge fields",
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    KrackleIntensity.entries.forEach { level ->
-                        FilterPillChip(
-                            label = level.label,
-                            selected = preferences.krackleIntensity == level,
-                            onClick = { onKrackleIntensityChange(level) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("krackle_level_${level.code}"),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = c.border.copy(alpha = 0.65f))
-                Spacer(modifier = Modifier.height(14.dp))
-
-                SectionHeader(
-                    title = "Surface Mode",
-                    subtitle = "Obsidian cinematic dark or brushed titanium daylight",
+                    title = "Appearance",
+                    subtitle = "Choose light mode, dark mode, or system default",
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -265,21 +142,19 @@ fun SettingsScreen(
                 ) {
                     ThemeMode.entries.forEach { mode ->
                         FilterPillChip(
-                            label = when (mode) {
-                                ThemeMode.DARK -> "Obsidian"
-                                ThemeMode.LIGHT -> "Titanium"
-                                ThemeMode.SYSTEM -> "System"
-                            },
+                            label = mode.label,
                             selected = preferences.themeMode == mode,
                             onClick = { onThemeChange(mode) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("theme_mode_${mode.name.lowercase()}"),
                         )
                     }
                 }
             }
         }
 
-        // Currency
+        // 4. Currency
         item {
             ShiftLogCard {
                 SectionHeader(
@@ -304,7 +179,7 @@ fun SettingsScreen(
             }
         }
 
-        // Backup & Exports
+        // 5. Backup & Exports
         item {
             ShiftLogCard(padding = PaddingValues(0.dp)) {
                 Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)) {
@@ -367,7 +242,7 @@ fun SettingsScreen(
             }
         }
 
-        // Privacy & Offline Notice
+        // 6. Privacy & Offline Storage Notice
         item {
             ShiftLogCard {
                 Row(
@@ -399,7 +274,7 @@ fun SettingsScreen(
             }
         }
 
-        // Danger Zone
+        // 7. Danger Zone
         item {
             ShiftLogCard(
                 padding = PaddingValues(0.dp),
@@ -431,14 +306,6 @@ fun SettingsScreen(
             onDismiss = { showDeleteConfirm = false },
         )
     }
-}
-
-private fun realmSwatches(realm: DoomsdayRealm): Pair<Color, Color> = when (realm) {
-    DoomsdayRealm.DOOM -> DoomEmerald to DoomMysticGold
-    DoomsdayRealm.STORM -> StormCyan to AsgardGold
-    DoomsdayRealm.VANGUARD -> VanguardCobalt to VibraniumAmber
-    DoomsdayRealm.FANTASTIC -> CosmicPlasma to SolarNova
-    DoomsdayRealm.MUTANT -> CerebroViolet to OpticRuby
 }
 
 @Composable

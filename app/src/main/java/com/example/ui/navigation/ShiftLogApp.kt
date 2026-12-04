@@ -61,16 +61,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.export.ReportShareHelper
 import com.example.data.local.PaymentRecordEntity
 import com.example.data.local.WorkWithPayments
-import com.example.data.preferences.DoomsdayRealm
 import com.example.domain.DateUtils
 import com.example.ui.components.FloatingNavItem
-import com.example.ui.components.KirbyKrackleInteractiveHost
 import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.components.LiquidGlassBottomNavScrim
 import com.example.ui.components.LiquidGlassFab
 import com.example.ui.components.LiquidGlassFloatingNavBar
 import com.example.ui.components.LiquidGlassPillContainer
-import com.example.ui.components.LocalKirbyKrackleController
 import com.example.ui.components.ShiftLogBrandMark
 import com.example.ui.components.ShiftLogDimens
 import com.example.ui.components.ShiftLogIcons
@@ -88,7 +85,7 @@ import com.example.ui.sheets.PaymentFormSheet
 import com.example.ui.sheets.RestoreBackupSheet
 import com.example.ui.sheets.WorkDetailSheet
 import com.example.ui.sheets.WorkFormSheet
-import com.example.ui.theme.ObsidianVoid
+import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.viewmodel.ShiftLogViewModel
@@ -121,17 +118,7 @@ private enum class PendingExportType {
 fun ShiftLogApp(
     viewModel: ShiftLogViewModel,
 ) {
-    KirbyKrackleInteractiveHost {
-        ShiftLogAppContent(viewModel = viewModel)
-    }
-}
-
-@Composable
-private fun ShiftLogAppContent(
-    viewModel: ShiftLogViewModel,
-) {
     val c = ShiftLogThemeTokens.colors
-    val krackleController = LocalKirbyKrackleController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -166,7 +153,7 @@ private fun ShiftLogAppContent(
     // Splash & Toast state
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        delay(950)
+        delay(850)
         showSplash = false
     }
 
@@ -296,13 +283,6 @@ private fun ShiftLogAppContent(
         showWorkForm = true
     }
 
-    fun cycleDoomsdayRealm() {
-        val entries = DoomsdayRealm.entries
-        val next = entries[(preferences.doomsdayRealm.ordinal + 1) % entries.size]
-        viewModel.setDoomsdayRealm(next)
-        krackleController?.triggerCenterSurge()
-    }
-
     val floatingNavItems = remember {
         MainTab.entries.map { tab ->
             FloatingNavItem(
@@ -315,7 +295,6 @@ private fun ShiftLogAppContent(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Performant Doomsday Cinematic Liquid Glass ambient backdrop
         LiquidGlassBackdrop()
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -353,11 +332,11 @@ private fun ShiftLogAppContent(
                                 },
                                 label = { Text(tab.label, fontSize = 11.sp) },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = ObsidianVoid,
+                                    selectedIconColor = MidnightPlum,
                                     selectedTextColor = c.mint,
                                     indicatorColor = c.mint,
-                                    unselectedIconColor = SurfaceWhite.copy(alpha = 0.68f),
-                                    unselectedTextColor = SurfaceWhite.copy(alpha = 0.68f),
+                                    unselectedIconColor = SurfaceWhite.copy(alpha = 0.70f),
+                                    unselectedTextColor = SurfaceWhite.copy(alpha = 0.70f),
                                 ),
                             )
                         }
@@ -379,7 +358,7 @@ private fun ShiftLogAppContent(
                     ) {
                         Crossfade(
                             targetState = activeTab,
-                            animationSpec = tween(durationMillis = 220),
+                            animationSpec = tween(durationMillis = 200),
                             label = "main_tab_crossfade",
                         ) { tab ->
                             when (tab) {
@@ -391,8 +370,6 @@ private fun ShiftLogAppContent(
                                     recentWorks = allWorks,
                                     recentPayments = allPaymentRows,
                                     currency = preferences.currency,
-                                    activeRealm = preferences.doomsdayRealm,
-                                    onCycleRealm = ::cycleDoomsdayRealm,
                                     onAddWork = { openAddWork() },
                                     onOpenWorkDetail = { selectedWorkDetailId = it },
                                     onNavigatePayments = {
@@ -489,11 +466,6 @@ private fun ShiftLogAppContent(
                                     totalWorksCount = allWorks.size,
                                     onBack = { activeTab = MainTab.HOME },
                                     onThemeChange = viewModel::setThemeMode,
-                                    onRealmChange = { realm ->
-                                        viewModel.setDoomsdayRealm(realm)
-                                        krackleController?.triggerCenterSurge()
-                                    },
-                                    onKrackleIntensityChange = viewModel::setKrackleIntensity,
                                     onCurrencyChange = viewModel::setCurrency,
                                     onExportJsonBackup = {
                                         launchExport(
@@ -523,7 +495,7 @@ private fun ShiftLogAppContent(
                         }
                     }
 
-                    // Subtle bottom scrim + Floating Pill Nav Bar + Liquid Glass Kirby Krackle FAB
+                    // Bottom scrim + Floating Pill Nav Bar + FAB
                     if (!isWide) {
                         LiquidGlassBottomNavScrim(
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -536,8 +508,8 @@ private fun ShiftLogAppContent(
                                     .align(Alignment.BottomEnd)
                                     .navigationBarsPadding()
                                     .padding(
-                                        end = ShiftLogDimens.FabEndMargin - 6.dp,
-                                        bottom = ShiftLogDimens.FabBottomOffset - 6.dp,
+                                        end = ShiftLogDimens.FabEndMargin,
+                                        bottom = ShiftLogDimens.FabBottomOffset,
                                     ),
                             )
                         }
@@ -586,7 +558,6 @@ private fun ShiftLogAppContent(
                         onSuccess = {
                             showWorkForm = false
                             editingWork = null
-                            krackleController?.triggerCenterSurge()
                         },
                         onError = onErr,
                     )
@@ -611,7 +582,6 @@ private fun ShiftLogAppContent(
                         onSuccess = {
                             showWorkForm = false
                             editingWork = null
-                            krackleController?.triggerCenterSurge()
                         },
                         onError = onErr,
                     )
@@ -673,7 +643,6 @@ private fun ShiftLogAppContent(
                             onSuccess = {
                                 paymentFormWork = null
                                 editingPayment = null
-                                krackleController?.triggerCenterSurge()
                             },
                             onError = onErr,
                         )
@@ -688,7 +657,6 @@ private fun ShiftLogAppContent(
                             onSuccess = {
                                 paymentFormWork = null
                                 editingPayment = null
-                                krackleController?.triggerCenterSurge()
                             },
                             onError = onErr,
                         )
@@ -737,7 +705,7 @@ private fun ShiftLogAppContent(
                 .padding(top = 12.dp, start = 20.dp, end = 20.dp),
         )
 
-        // Cinematic Doomsday Splash Overlay
+        // Splash Overlay
         ShiftLogSplashOverlay(visible = showSplash)
     }
 }
@@ -808,7 +776,7 @@ private fun WorkRecordsHub(
 
         Crossfade(
             targetState = selectedMode,
-            animationSpec = tween(durationMillis = 200),
+            animationSpec = tween(durationMillis = 180),
             modifier = Modifier.weight(1f),
             label = "work_records_mode",
         ) { mode ->
@@ -841,7 +809,7 @@ private fun WorkSegmentButton(
     )
     val fg by animateColorAsState(
         targetValue = when {
-            selected && c.isDark -> ObsidianVoid
+            selected && c.isDark -> MidnightPlum
             selected -> c.mint
             else -> c.inkSecondary
         },

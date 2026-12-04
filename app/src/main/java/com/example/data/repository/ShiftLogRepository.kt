@@ -40,7 +40,6 @@ class ShiftLogRepository(private val dao: ShiftLogDao) {
         returningExpenseMinor: Long = 0L,
     ): Result<Long> = runCatching {
         require(DateUtils.isValidIsoDate(workDate)) { "Choose the work date." }
-        require(location.isNotBlank()) { "Enter the work location." }
         require(agreedAmountMinor > 0L) { "Enter an agreed amount greater than 0." }
         require(initialReceivedMinor >= 0L) { "The received amount is not valid." }
         require(tipsMinor >= 0L) { "Tips received cannot be negative." }
@@ -49,7 +48,7 @@ class ShiftLogRepository(private val dao: ShiftLogDao) {
         require(returningExpenseMinor >= 0L) { "Returning expense cannot be negative." }
 
         val cleanDate = workDate.trim()
-        val cleanLoc = location.trim()
+        val cleanLoc = location.trim().ifBlank { description.trim().ifBlank { "Catering Shift" } }
         val cleanBy = takenByPerson.trim()
         val cleanPayer = paymentResponsiblePerson.trim()
 
@@ -115,7 +114,6 @@ class ShiftLogRepository(private val dao: ShiftLogDao) {
             ?: throw IllegalArgumentException("Work record not found.")
 
         require(DateUtils.isValidIsoDate(workDate)) { "Choose the work date." }
-        require(location.isNotBlank()) { "Enter the work location." }
         require(agreedAmountMinor > 0L) { "Enter an agreed amount greater than 0." }
         require(tipsMinor >= 0L) { "Tips received cannot be negative." }
         require(personalExpensesMinor >= 0L) { "Personal expenses cannot be negative." }
@@ -123,7 +121,7 @@ class ShiftLogRepository(private val dao: ShiftLogDao) {
         require(returningExpenseMinor >= 0L) { "Returning expense cannot be negative." }
 
         val cleanDate = workDate.trim()
-        val cleanLoc = location.trim()
+        val cleanLoc = location.trim().ifBlank { description.trim().ifBlank { "Catering Shift" } }
         val cleanBy = takenByPerson.trim()
         val cleanPayer = paymentResponsiblePerson.trim()
 

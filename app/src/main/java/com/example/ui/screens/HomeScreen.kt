@@ -2,9 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,7 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.WorkWithPayments
-import com.example.data.preferences.DoomsdayRealm
 import com.example.domain.ChartBucket
 import com.example.domain.CurrencyFormatter
 import com.example.domain.CurrencyOption
@@ -57,7 +53,6 @@ import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogWordmark
 import com.example.ui.components.WorkRecordRowItem
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.CinematicEyebrowStyle
 import com.example.ui.theme.HeroAmountStyle
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SurfaceWhite
@@ -73,8 +68,6 @@ fun HomeScreen(
     recentWorks: List<WorkWithPayments>,
     recentPayments: List<PaymentHistoryRow>,
     currency: CurrencyOption,
-    activeRealm: DoomsdayRealm,
-    onCycleRealm: () -> Unit,
     onAddWork: () -> Unit,
     onOpenWorkDetail: (Long) -> Unit,
     onNavigatePayments: () -> Unit,
@@ -146,15 +139,13 @@ fun HomeScreen(
             }
         }
 
-        // 2. Main Earnings Overview — Doomsday Forged Command Panel
+        // 2. Main Earnings Overview
         item {
             DashboardHeroPlumCard(
                 allTimeSummary = allTimeSummary,
                 currentMonthSummary = currentMonthSummary,
                 todaySummary = todaySummary,
                 currency = currency,
-                activeRealm = activeRealm,
-                onCycleRealm = onCycleRealm,
                 onAddWork = onAddWork,
                 onOpenReports = onNavigateReports,
             )
@@ -349,8 +340,6 @@ private fun DashboardHeroPlumCard(
     currentMonthSummary: FinancialSummary,
     todaySummary: FinancialSummary,
     currency: CurrencyOption,
-    activeRealm: DoomsdayRealm,
-    onCycleRealm: () -> Unit,
     onAddWork: () -> Unit,
     onOpenReports: () -> Unit,
 ) {
@@ -367,39 +356,24 @@ private fun DashboardHeroPlumCard(
             ) {
                 Text(
                     text = "TOTAL NET EARNINGS",
-                    style = CinematicEyebrowStyle.copy(
+                    style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
-                        letterSpacing = 1.6.sp,
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.SemiBold,
                     ),
                     color = c.lavender,
                 )
-                // Interactive Doomsday Ensemble Atmosphere Quick-Switcher Pill
                 Surface(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(99.dp),
                     color = SurfaceWhite.copy(alpha = 0.09f),
-                    border = BorderStroke(1.dp, c.mint.copy(alpha = 0.45f)),
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onCycleRealm)
-                        .testTag("home_realm_cycle_pill"),
+                    border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.16f)),
                 ) {
-                    Row(
+                    Text(
+                        text = "${allTimeSummary.shiftsCount} ${if (allTimeSummary.shiftsCount == 1) "JOB" else "JOBS"}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.8.sp),
+                        color = c.mint,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(c.mint),
-                        )
-                        Text(
-                            text = "${activeRealm.shortLabel.uppercase()} • ${allTimeSummary.shiftsCount} JOBS",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = c.mint,
-                        )
-                    }
+                    )
                 }
             }
 
@@ -422,12 +396,11 @@ private fun DashboardHeroPlumCard(
                     "After deducting personal & travel expenses"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = SurfaceWhite.copy(alpha = 0.74f),
+                color = SurfaceWhite.copy(alpha = 0.76f),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3-column translucent forged financial strip
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = SurfaceWhite.copy(alpha = 0.08f),

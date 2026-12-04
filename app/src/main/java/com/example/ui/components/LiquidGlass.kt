@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
@@ -53,24 +51,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
-import com.example.ui.theme.ObsidianVoid
+import com.example.ui.theme.FreshMint
+import com.example.ui.theme.GlassSilver
+import com.example.ui.theme.MidnightPlum
+import com.example.ui.theme.MidnightPlumElevated
+import com.example.ui.theme.MidnightPlumSoft
 import com.example.ui.theme.ShiftLogThemeTokens
+import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
-import com.example.ui.theme.TitaniumSilver
 
 /**
- * Global design system tokens ensuring identical spacing, radii, typography alignment,
- * icon metrics, and safe-area clearances on every screen in SHIFTLOG — DOOMSDAY EDITION.
+ * Global design system tokens ensuring consistent 8dp-grid spacing, corner radii,
+ * icon metrics, and system navigation safe-area clearances across every screen.
  */
 object ShiftLogDimens {
     val ScreenHorizontal = 16.dp
@@ -79,7 +78,7 @@ object ShiftLogDimens {
     val ItemGap = 12.dp
     val CompactGap = 8.dp
 
-    val TopBarMinHeight = 64.dp
+    val TopBarMinHeight = 60.dp
     val CardPadding = 16.dp
     val CardCorner = 24.dp
     val HeroCorner = 26.dp
@@ -96,16 +95,13 @@ object ShiftLogDimens {
     val FabEndMargin = 16.dp
     val FabBottomOffset = 94.dp
 
-    /** Bottom scroll padding for screens displaying both Floating Nav Bar and FAB */
     val ScrollBottomWithFab = 168.dp
-
-    /** Bottom scroll padding for screens displaying Floating Nav Bar without FAB */
-    val ScrollBottomNavOnly = 122.dp
+    val ScrollBottomNavOnly = 124.dp
 }
 
 /**
  * Computes consistent LazyColumn ContentPadding respecting Android system navigation bars
- * so the bottom-most item, card, or button always scrolls comfortably above the floating pill.
+ * so the bottom-most card or button always scrolls comfortably above the floating pill bar.
  */
 @Composable
 fun shiftLogScrollContentPadding(
@@ -123,11 +119,8 @@ fun shiftLogScrollContentPadding(
 }
 
 /**
- * Cinematic Doomsday Liquid Glass ambient backdrop behind scrollable screens.
- *
- * Combines the generated cosmic obsidian mist artwork (`img_doomsday_backdrop`) with
- * dynamic realm-adaptive volumetric nebula lighting fields blurred on API 31+ so every
- * Liquid Glass card and floating pill refracts authentic cinematic depth at 60/120 fps.
+ * Original SHIFTLOG Liquid Glass ambient backdrop using only the approved
+ * Cloud White / Midnight Plum canvas with soft Lavender and Fresh Mint ambient diffusion.
  */
 @Composable
 fun LiquidGlassBackdrop(
@@ -135,7 +128,7 @@ fun LiquidGlassBackdrop(
 ) {
     val c = ShiftLogThemeTokens.colors
     val blurMod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(46.dp)
+        Modifier.blur(54.dp)
     } else {
         Modifier
     }
@@ -145,74 +138,50 @@ fun LiquidGlassBackdrop(
             .fillMaxSize()
             .background(c.background),
     ) {
-        if (c.isDark) {
-            Image(
-                painter = painterResource(id = R.drawable.img_doomsday_backdrop_1796404242003),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(0.58f),
-            )
-            // Deep obsidian vignette ensuring effortless foreground legibility
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                ObsidianVoid.copy(alpha = 0.56f),
-                                ObsidianVoid.copy(alpha = 0.34f),
-                                ObsidianVoid.copy(alpha = 0.72f),
-                            ),
-                        )
-                    ),
-            )
-        }
-
-        // Dynamic Avengers: Doomsday Ensemble atmospheric aura field
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .then(blurMod),
         ) {
-            val primaryAlpha = if (c.isDark) 0.20f else 0.14f
-            val secondaryAlpha = if (c.isDark) 0.16f else 0.12f
+            val baseAlpha = if (c.isDark) 0.14f else 0.12f
 
+            // Top-right Fresh Mint ambient glow
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(c.mint.copy(alpha = primaryAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.08f),
-                    radius = size.width * 0.78f,
-                ),
-                center = Offset(size.width * 0.88f, size.height * 0.08f),
-                radius = size.width * 0.78f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(c.lavender.copy(alpha = secondaryAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.44f),
-                    radius = size.width * 0.68f,
-                ),
-                center = Offset(size.width * 0.08f, size.height * 0.44f),
-                radius = size.width * 0.68f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(c.mint.copy(alpha = primaryAlpha * 0.72f), Color.Transparent),
-                    center = Offset(size.width * 0.84f, size.height * 0.88f),
+                    colors = listOf(FreshMint.copy(alpha = baseAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.90f, size.height * 0.08f),
                     radius = size.width * 0.72f,
                 ),
-                center = Offset(size.width * 0.84f, size.height * 0.88f),
+                center = Offset(size.width * 0.90f, size.height * 0.08f),
                 radius = size.width * 0.72f,
+            )
+            // Mid-left Soft Lavender ambient glow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(SoftLavender.copy(alpha = baseAlpha), Color.Transparent),
+                    center = Offset(size.width * 0.06f, size.height * 0.42f),
+                    radius = size.width * 0.68f,
+                ),
+                center = Offset(size.width * 0.06f, size.height * 0.42f),
+                radius = size.width * 0.68f,
+            )
+            // Lower-right subtle Fresh Mint diffusion behind floating nav
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(FreshMint.copy(alpha = baseAlpha * 0.85f), Color.Transparent),
+                    center = Offset(size.width * 0.84f, size.height * 0.90f),
+                    radius = size.width * 0.64f,
+                ),
+                center = Offset(size.width * 0.84f, size.height * 0.90f),
+                radius = size.width * 0.64f,
             )
         }
     }
 }
 
 /**
- * Unified Cinematic Top App Bar used across SHIFTLOG screens for consistent height,
- * sharp Rajdhani display hierarchy, and frosted titanium Liquid Glass action slots.
+ * Unified Top App Bar used across SHIFTLOG screens with Outfit hierarchy
+ * and frosted Liquid Glass action buttons.
  */
 @Composable
 fun ShiftLogTopAppBar(
@@ -240,10 +209,7 @@ fun ShiftLogTopAppBar(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.3.sp,
-                ),
+                style = MaterialTheme.typography.headlineMedium,
                 color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -270,8 +236,8 @@ fun ShiftLogTopAppBar(
 }
 
 /**
- * Frosted Titanium Liquid Glass circular icon button (48dp touch target) with refractive
- * metallic-energy rim, top specular sheen, and tactile Material ripple.
+ * Liquid Glass circular icon button (48dp minimum touch target) with frosted body,
+ * top specular reflection, and Material ripple.
  */
 @Composable
 fun LiquidGlassIconButton(
@@ -283,39 +249,38 @@ fun LiquidGlassIconButton(
 ) {
     val c = ShiftLogThemeTokens.colors
     val interactionSource = remember { MutableInteractionSource() }
-    val baseFill = if (c.isDark) c.surfaceElevated.copy(alpha = 0.74f) else SurfaceWhite.copy(alpha = 0.84f)
-    val rim = if (c.isDark) {
-        Brush.linearGradient(
+    val baseFill = if (c.isDark) c.glassSurfaceDense else SurfaceWhite.copy(alpha = 0.86f)
+    val rim = Brush.linearGradient(
+        colors = if (c.isDark) {
             listOf(
-                TitaniumSilver.copy(alpha = 0.34f),
-                c.mint.copy(alpha = 0.30f),
-                c.lavender.copy(alpha = 0.22f),
+                SurfaceWhite.copy(alpha = 0.28f),
+                FreshMint.copy(alpha = 0.22f),
+                SoftLavender.copy(alpha = 0.18f),
             )
-        )
-    } else {
-        Brush.linearGradient(
+        } else {
             listOf(
                 SurfaceWhite.copy(alpha = 0.98f),
-                c.mint.copy(alpha = 0.35f),
+                SoftLavender.copy(alpha = 0.26f),
+                c.border,
             )
-        )
-    }
+        }
+    )
 
     Box(
         modifier = modifier
             .size(ShiftLogDimens.TouchTarget)
             .shadow(
-                elevation = if (c.isDark) 10.dp else 5.dp,
+                elevation = if (c.isDark) 10.dp else 6.dp,
                 shape = CircleShape,
-                ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.65f) else c.plumHero.copy(alpha = 0.14f),
-                spotColor = if (c.isDark) c.mint.copy(alpha = 0.22f) else c.plumHero.copy(alpha = 0.16f),
+                ambientColor = MidnightPlum.copy(alpha = if (c.isDark) 0.60f else 0.14f),
+                spotColor = MidnightPlum.copy(alpha = if (c.isDark) 0.55f else 0.14f),
             )
             .clip(CircleShape)
             .background(baseFill)
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        SurfaceWhite.copy(alpha = if (c.isDark) 0.13f else 0.60f),
+                        SurfaceWhite.copy(alpha = if (c.isDark) 0.12f else 0.65f),
                         Color.Transparent,
                     ),
                 )
@@ -338,9 +303,8 @@ fun LiquidGlassIconButton(
 }
 
 /**
- * Translucent Cinematic Liquid Glass card container with forged titanium-tinted glass fill,
- * diagonal metallic reflection, crisp top specular highlight, realm-tinted refractive rim,
- * and grounded depth shadow.
+ * Clean Liquid Glass Card container with frosted Midnight Plum / Cloud White body,
+ * subtle top sheen, and multi-stop glass rim reflection.
  */
 @Composable
 fun LiquidGlassCard(
@@ -354,51 +318,52 @@ fun LiquidGlassCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = ShiftLogThemeTokens.colors
-    val shadowElev = elevation ?: if (c.isDark) 14.dp else 8.dp
+    val shadowElev = elevation ?: if (c.isDark) 12.dp else 8.dp
     val baseColor = containerColor ?: c.glassSurface
 
-    val specularBrush = if (c.isDark) {
+    val diagonalRefraction = if (c.isDark) {
         Brush.linearGradient(
             colors = listOf(
-                TitaniumSilver.copy(alpha = 0.10f),
+                SurfaceWhite.copy(alpha = 0.085f),
                 Color.Transparent,
-                c.mint.copy(alpha = 0.045f),
+                SoftLavender.copy(alpha = 0.045f),
             ),
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                SurfaceWhite.copy(alpha = 0.78f),
-                SurfaceWhite.copy(alpha = 0.18f),
-                c.mint.copy(alpha = 0.05f),
+                SurfaceWhite.copy(alpha = 0.80f),
+                SurfaceWhite.copy(alpha = 0.22f),
+                SoftLavender.copy(alpha = 0.04f),
             ),
         )
     }
 
-    val topEdgeSheen = Brush.verticalGradient(
+    val topInnerHighlight = Brush.verticalGradient(
         colors = listOf(
-            SurfaceWhite.copy(alpha = if (c.isDark) 0.09f else 0.56f),
+            SurfaceWhite.copy(alpha = if (c.isDark) 0.10f else 0.62f),
             Color.Transparent,
             Color.Transparent,
         ),
     )
 
     val rimBrush = if (borderColor != null) {
-        Brush.linearGradient(listOf(borderColor, borderColor.copy(alpha = 0.50f)))
+        Brush.linearGradient(listOf(borderColor, borderColor.copy(alpha = 0.45f)))
     } else if (c.isDark) {
         Brush.linearGradient(
             colors = listOf(
-                TitaniumSilver.copy(alpha = 0.28f),
-                c.mint.copy(alpha = 0.22f),
-                c.lavender.copy(alpha = 0.16f),
+                SurfaceWhite.copy(alpha = 0.22f),
+                SoftLavender.copy(alpha = 0.22f),
+                FreshMint.copy(alpha = 0.16f),
+                SurfaceWhite.copy(alpha = 0.10f),
             ),
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
                 SurfaceWhite.copy(alpha = 0.98f),
-                c.mint.copy(alpha = 0.24f),
-                c.lavender.copy(alpha = 0.20f),
+                SoftLavender.copy(alpha = 0.22f),
+                c.border,
             ),
         )
     }
@@ -411,13 +376,13 @@ fun LiquidGlassCard(
             .shadow(
                 elevation = shadowElev,
                 shape = shape,
-                ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.68f) else c.plumHero.copy(alpha = 0.12f),
-                spotColor = if (c.isDark) Color.Black.copy(alpha = 0.72f) else c.plumHero.copy(alpha = 0.14f),
+                ambientColor = MidnightPlum.copy(alpha = if (c.isDark) 0.60f else 0.12f),
+                spotColor = MidnightPlum.copy(alpha = if (c.isDark) 0.65f else 0.14f),
             )
             .clip(shape)
             .background(baseColor)
-            .background(specularBrush)
-            .background(topEdgeSheen)
+            .background(diagonalRefraction)
+            .background(topInnerHighlight)
             .border(width = 1.dp, brush = rimBrush, shape = shape)
             .then(
                 if (onClick != null) {
@@ -441,23 +406,18 @@ fun LiquidGlassCard(
 }
 
 /**
- * Doomsday Forged Titanium & Arcane Energy Liquid Glass Hero Panel.
- *
- * Layers our forged brushed-titanium armor art texture (`img_doomsday_hero_banner`),
- * API 31+ blurred realm energy light fields, live corner Kirby Krackle energy orbs,
- * diagonal glass specular sheen, and metallic-emerald refractive border.
+ * Midnight Plum (#17152B) Liquid Glass Hero Panel with subtle Fresh Mint and
+ * Soft Lavender internal glass diffusion and crisp top specular reflection.
  */
 @Composable
 fun LiquidGlassPlumPanel(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
     padding: PaddingValues = PaddingValues(20.dp),
-    showKrackleEdges: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val c = ShiftLogThemeTokens.colors
     val glassBlur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(30.dp)
+        Modifier.blur(28.dp)
     } else {
         Modifier
     }
@@ -466,18 +426,18 @@ fun LiquidGlassPlumPanel(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 20.dp,
+                elevation = 16.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.55f),
-                spotColor = c.mint.copy(alpha = 0.28f),
+                ambientColor = MidnightPlum.copy(alpha = 0.45f),
+                spotColor = MidnightPlum.copy(alpha = 0.38f),
             )
             .clip(shape)
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        c.plumHero,
-                        c.plumHeroElevated,
-                        c.plumHeroSoft,
+                        MidnightPlum,
+                        MidnightPlumElevated,
+                        MidnightPlumSoft,
                     ),
                 )
             )
@@ -485,40 +445,14 @@ fun LiquidGlassPlumPanel(
                 width = 1.15.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        TitaniumSilver.copy(alpha = 0.42f),
-                        c.mint.copy(alpha = 0.52f),
-                        c.lavender.copy(alpha = 0.40f),
+                        SurfaceWhite.copy(alpha = 0.30f),
+                        FreshMint.copy(alpha = 0.40f),
+                        SoftLavender.copy(alpha = 0.30f),
                     ),
                 ),
                 shape = shape,
             ),
     ) {
-        // Forged dark brushed titanium armor texture softly fused into the hero plate
-        Image(
-            painter = painterResource(id = R.drawable.img_doomsday_hero_banner_1796404242115),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .matchParentSize()
-                .alpha(0.24f),
-        )
-
-        // Deep cinematic contrast veil so hero typography stays effortlessly legible
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            c.plumHero.copy(alpha = 0.84f),
-                            c.plumHeroElevated.copy(alpha = 0.72f),
-                            c.plumHero.copy(alpha = 0.82f),
-                        ),
-                    )
-                ),
-        )
-
-        // Blurred internal realm energy light diffusion
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -526,33 +460,24 @@ fun LiquidGlassPlumPanel(
         ) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(c.mint.copy(alpha = 0.30f), Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.14f),
-                    radius = size.width * 0.58f,
+                    colors = listOf(FreshMint.copy(alpha = 0.22f), Color.Transparent),
+                    center = Offset(size.width * 0.90f, size.height * 0.20f),
+                    radius = size.width * 0.50f,
                 ),
-                center = Offset(size.width * 0.92f, size.height * 0.14f),
-                radius = size.width * 0.58f,
+                center = Offset(size.width * 0.90f, size.height * 0.20f),
+                radius = size.width * 0.50f,
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(c.lavender.copy(alpha = 0.24f), Color.Transparent),
+                    colors = listOf(SoftLavender.copy(alpha = 0.18f), Color.Transparent),
                     center = Offset(size.width * 0.08f, size.height * 0.92f),
-                    radius = size.width * 0.54f,
+                    radius = size.width * 0.48f,
                 ),
                 center = Offset(size.width * 0.08f, size.height * 0.92f),
-                radius = size.width * 0.54f,
+                radius = size.width * 0.48f,
             )
         }
 
-        // Subtle animated Doctor Doom Kirby Krackle energy clusters in the frame corners
-        if (showKrackleEdges) {
-            KirbyKrackleEdgeField(
-                modifier = Modifier.matchParentSize(),
-                intensityMultiplier = 0.90f,
-            )
-        }
-
-        // Crisp subtle diagonal Liquid Glass specular sheen
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -577,7 +502,7 @@ fun LiquidGlassPlumPanel(
 }
 
 /**
- * Frosted Liquid Glass pill container used for filter strips and segmented toggles.
+ * Frosted Liquid Glass pill container used for segmented controls and filter strips.
  */
 @Composable
 fun LiquidGlassPillContainer(
@@ -592,18 +517,15 @@ fun LiquidGlassPillContainer(
             .shadow(
                 elevation = if (c.isDark) 10.dp else 6.dp,
                 shape = shape,
-                ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.55f) else c.plumHero.copy(alpha = 0.12f),
-                spotColor = if (c.isDark) Color.Black.copy(alpha = 0.60f) else c.plumHero.copy(alpha = 0.14f),
+                ambientColor = MidnightPlum.copy(alpha = if (c.isDark) 0.55f else 0.12f),
+                spotColor = MidnightPlum.copy(alpha = if (c.isDark) 0.60f else 0.14f),
             )
             .clip(shape)
-            .background(
-                if (c.isDark) c.surfaceElevated.copy(alpha = 0.78f)
-                else SurfaceWhite.copy(alpha = 0.84f)
-            )
+            .background(if (c.isDark) c.glassSurfaceDense else SurfaceWhite.copy(alpha = 0.86f))
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        SurfaceWhite.copy(alpha = if (c.isDark) 0.10f else 0.52f),
+                        SurfaceWhite.copy(alpha = if (c.isDark) 0.12f else 0.58f),
                         Color.Transparent,
                     ),
                 )
@@ -612,9 +534,9 @@ fun LiquidGlassPillContainer(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = if (c.isDark) {
-                        listOf(TitaniumSilver.copy(alpha = 0.28f), c.mint.copy(alpha = 0.22f))
+                        listOf(SurfaceWhite.copy(alpha = 0.24f), SoftLavender.copy(alpha = 0.24f))
                     } else {
-                        listOf(SurfaceWhite.copy(alpha = 0.98f), c.mint.copy(alpha = 0.30f))
+                        listOf(SurfaceWhite.copy(alpha = 0.98f), SoftLavender.copy(alpha = 0.22f))
                     },
                 ),
                 shape = shape,
@@ -625,8 +547,8 @@ fun LiquidGlassPillContainer(
 }
 
 /**
- * Subtle bottom atmospheric fade placed behind the floating pill navigation bar so scrolled
- * content visually separates from the floating bar without hard cutoffs or blocking gestures.
+ * Subtle bottom fade behind the floating pill navigation bar so scrolled content
+ * visually separates from the floating bar cleanly.
  */
 @Composable
 fun LiquidGlassBottomNavScrim(
@@ -637,13 +559,13 @@ fun LiquidGlassBottomNavScrim(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .height(96.dp)
+            .height(98.dp)
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        c.background.copy(alpha = 0.68f),
-                        c.background.copy(alpha = 0.95f),
+                        c.background.copy(alpha = 0.72f),
+                        c.background.copy(alpha = 0.96f),
                     ),
                 )
             ),
@@ -658,10 +580,8 @@ data class FloatingNavItem(
 )
 
 /**
- * Premium Doomsday Cinematic Floating Pill Bottom Navigation Bar with Liquid Glass translucency,
- * internal blurred realm light diffusion, top specular reflection, realistic floating shadow,
- * gesture-bar safe-area padding, 48dp+ touch targets, tactile haptics, and spring-animated
- * active energy indicator.
+ * SHIFTLOG Floating Pill Bottom Navigation Bar with translucent Liquid Glass styling,
+ * Fresh Mint Green active highlight, smooth spring transitions, and system gesture-bar clearance.
  */
 @Composable
 fun LiquidGlassFloatingNavBar(
@@ -695,40 +615,36 @@ fun LiquidGlassFloatingNavBar(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (c.isDark) 26.dp else 20.dp,
+                    elevation = if (c.isDark) 24.dp else 18.dp,
                     shape = pillShape,
-                    ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.78f) else c.plumHero.copy(alpha = 0.22f),
-                    spotColor = if (c.isDark) c.mint.copy(alpha = 0.24f) else c.plumHero.copy(alpha = 0.26f),
+                    ambientColor = MidnightPlum.copy(alpha = if (c.isDark) 0.72f else 0.20f),
+                    spotColor = MidnightPlum.copy(alpha = if (c.isDark) 0.65f else 0.18f),
                 )
                 .clip(pillShape)
                 .background(
-                    if (c.isDark) {
-                        c.plumHero.copy(alpha = 0.86f)
-                    } else {
-                        SurfaceWhite.copy(alpha = 0.88f)
-                    }
+                    if (c.isDark) MidnightPlum.copy(alpha = 0.88f)
+                    else SurfaceWhite.copy(alpha = 0.90f)
                 )
                 .border(
-                    width = 1.2.dp,
+                    width = 1.15.dp,
                     brush = Brush.linearGradient(
                         colors = if (c.isDark) {
                             listOf(
-                                TitaniumSilver.copy(alpha = 0.36f),
-                                c.mint.copy(alpha = 0.38f),
-                                c.lavender.copy(alpha = 0.28f),
+                                SurfaceWhite.copy(alpha = 0.28f),
+                                FreshMint.copy(alpha = 0.34f),
+                                SoftLavender.copy(alpha = 0.26f),
                             )
                         } else {
                             listOf(
                                 SurfaceWhite.copy(alpha = 0.98f),
-                                c.mint.copy(alpha = 0.38f),
-                                c.lavender.copy(alpha = 0.30f),
+                                FreshMint.copy(alpha = 0.36f),
+                                SoftLavender.copy(alpha = 0.28f),
                             )
                         },
                     ),
                     shape = pillShape,
                 ),
         ) {
-            // Frosted ambient glass refraction inside the floating pill
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
@@ -736,32 +652,31 @@ fun LiquidGlassFloatingNavBar(
             ) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(c.lavender.copy(alpha = if (c.isDark) 0.18f else 0.13f), Color.Transparent),
-                        center = Offset(size.width * 0.16f, size.height * 0.20f),
+                        colors = listOf(SoftLavender.copy(alpha = if (c.isDark) 0.16f else 0.12f), Color.Transparent),
+                        center = Offset(size.width * 0.16f, size.height * 0.22f),
                         radius = size.width * 0.36f,
                     ),
-                    center = Offset(size.width * 0.16f, size.height * 0.20f),
+                    center = Offset(size.width * 0.16f, size.height * 0.22f),
                     radius = size.width * 0.36f,
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(c.mint.copy(alpha = if (c.isDark) 0.20f else 0.15f), Color.Transparent),
-                        center = Offset(size.width * 0.84f, size.height * 0.80f),
+                        colors = listOf(FreshMint.copy(alpha = if (c.isDark) 0.16f else 0.12f), Color.Transparent),
+                        center = Offset(size.width * 0.84f, size.height * 0.78f),
                         radius = size.width * 0.38f,
                     ),
-                    center = Offset(size.width * 0.84f, size.height * 0.80f),
+                    center = Offset(size.width * 0.84f, size.height * 0.78f),
                     radius = size.width * 0.38f,
                 )
             }
 
-            // Soft top specular glass reflection band
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                SurfaceWhite.copy(alpha = if (c.isDark) 0.12f else 0.54f),
+                                SurfaceWhite.copy(alpha = if (c.isDark) 0.12f else 0.58f),
                                 Color.Transparent,
                             ),
                         )
@@ -779,8 +694,8 @@ fun LiquidGlassFloatingNavBar(
                     val selected = idx == selectedIndex
                     val pillBg by animateColorAsState(
                         targetValue = when {
-                            selected && c.isDark -> c.mint
-                            selected -> c.mint.copy(alpha = 0.24f)
+                            selected && c.isDark -> FreshMint
+                            selected -> FreshMint.copy(alpha = 0.24f)
                             else -> Color.Transparent
                         },
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -788,19 +703,17 @@ fun LiquidGlassFloatingNavBar(
                     )
                     val iconTint by animateColorAsState(
                         targetValue = when {
-                            selected && c.isDark -> ObsidianVoid
-                            selected -> c.plumHero
-                            c.isDark -> TitaniumSilver.copy(alpha = 0.72f)
-                            else -> c.inkSecondary.copy(alpha = 0.72f)
+                            selected -> MidnightPlum
+                            c.isDark -> GlassSilver.copy(alpha = 0.72f)
+                            else -> c.inkSecondary.copy(alpha = 0.74f)
                         },
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "nav_icon_tint_$idx",
                     )
                     val labelTint by animateColorAsState(
                         targetValue = when {
-                            selected && c.isDark -> ObsidianVoid
-                            selected -> c.plumHero
-                            c.isDark -> TitaniumSilver.copy(alpha = 0.64f)
+                            selected -> MidnightPlum
+                            c.isDark -> GlassSilver.copy(alpha = 0.66f)
                             else -> c.inkMuted
                         },
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -827,7 +740,7 @@ fun LiquidGlassFloatingNavBar(
                                 if (selected) {
                                     Modifier.border(
                                         width = 1.dp,
-                                        color = if (c.isDark) SurfaceWhite.copy(alpha = 0.42f) else c.mint.copy(alpha = 0.72f),
+                                        color = if (c.isDark) SurfaceWhite.copy(alpha = 0.45f) else FreshMint.copy(alpha = 0.70f),
                                         shape = RoundedCornerShape(24.dp),
                                     )
                                 } else {
@@ -836,7 +749,7 @@ fun LiquidGlassFloatingNavBar(
                             )
                             .clickable(
                                 interactionSource = interactionSource,
-                                indication = ripple(color = c.mint),
+                                indication = ripple(color = FreshMint),
                                 onClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onSelect(idx)
@@ -861,7 +774,7 @@ fun LiquidGlassFloatingNavBar(
                                 text = item.label,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
-                                    letterSpacing = 0.4.sp,
+                                    letterSpacing = 0.2.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 ),
                                 color = labelTint,
@@ -877,8 +790,8 @@ fun LiquidGlassFloatingNavBar(
 }
 
 /**
- * Doomsday Energy Liquid Glass Floating Action Button with orbiting Kirby Krackle plasma halo,
- * top specular glass sheen, refractive metallic rim, and tactile haptic surge.
+ * SHIFTLOG Floating Action Button in Fresh Mint Green (#5EDB8A) with Midnight Plum icon
+ * and subtle Liquid Glass top specular reflection.
  */
 @Composable
 fun LiquidGlassFab(
@@ -886,71 +799,62 @@ fun LiquidGlassFab(
     modifier: Modifier = Modifier,
     contentDescription: String = "Add new work",
 ) {
-    val c = ShiftLogThemeTokens.colors
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(18.dp)
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
-        modifier = modifier.size(68.dp),
+        modifier = modifier
+            .size(56.dp)
+            .shadow(
+                elevation = 14.dp,
+                shape = shape,
+                ambientColor = FreshMint.copy(alpha = 0.45f),
+                spotColor = MidnightPlum.copy(alpha = 0.24f),
+            )
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        FreshMint,
+                        FreshMint.copy(alpha = 0.88f),
+                    ),
+                )
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        SurfaceWhite.copy(alpha = 0.42f),
+                        Color.Transparent,
+                    ),
+                )
+            )
+            .border(
+                width = 1.2.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        SurfaceWhite.copy(alpha = 0.88f),
+                        FreshMint.copy(alpha = 0.55f),
+                    ),
+                ),
+                shape = shape,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = MidnightPlum),
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onClick()
+                },
+            )
+            .testTag("main_add_fab"),
         contentAlignment = Alignment.Center,
     ) {
-        // Orbiting Doctor Doom Kirby Krackle energy orbs around the FAB perimeter
-        KirbyKrackleFabHalo(modifier = Modifier.fillMaxSize())
-
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .shadow(
-                    elevation = 16.dp,
-                    shape = shape,
-                    ambientColor = c.mint.copy(alpha = 0.56f),
-                    spotColor = c.mint.copy(alpha = 0.52f),
-                )
-                .clip(shape)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            c.mint,
-                            c.mint.copy(alpha = 0.84f),
-                        ),
-                    )
-                )
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            SurfaceWhite.copy(alpha = 0.38f),
-                            Color.Transparent,
-                        ),
-                    )
-                )
-                .border(
-                    width = 1.2.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            SurfaceWhite.copy(alpha = 0.85f),
-                            c.lavender.copy(alpha = 0.55f),
-                        ),
-                    ),
-                    shape = shape,
-                )
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(color = ObsidianVoid),
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onClick()
-                    },
-                )
-                .testTag("main_add_fab"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = ShiftLogIcons.Plus,
-                contentDescription = contentDescription,
-                tint = ObsidianVoid,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        Icon(
+            imageVector = ShiftLogIcons.Plus,
+            contentDescription = contentDescription,
+            tint = MidnightPlum,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }

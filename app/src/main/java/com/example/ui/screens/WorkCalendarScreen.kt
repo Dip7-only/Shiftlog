@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +21,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -52,10 +52,7 @@ import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.components.WorkRecordRowItem
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.FreshMint
-import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 import com.example.ui.viewmodel.CalendarMonthState
@@ -106,57 +103,58 @@ fun WorkCalendarScreen(
             )
         }
 
-        // 2. Liquid Glass Calendar Card with Midnight Plum Month Bar
+        // 2. Calendar Card with integrated Month Stepper & Grid
         item {
             ShiftLogCard(padding = PaddingValues(14.dp)) {
-                // Forged Titanium Month Navigation Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.plumHero)
-                        .border(1.dp, c.mint.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = c.plumHero,
                 ) {
-                    IconButton(
-                        onClick = { onShiftMonth(-1) },
-                        modifier = Modifier.testTag("calendar_prev_month"),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            imageVector = ShiftLogIcons.ChevronLeft,
-                            contentDescription = "Previous month",
-                            tint = SurfaceWhite,
-                            modifier = Modifier.size(ShiftLogDimens.IconMedium),
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = DateUtils.formatMonthYear(monthState.year, monthState.month1Based),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = SurfaceWhite,
-                        )
-                        Text(
-                            text = "${monthSummary.shiftsCount} ${if (monthSummary.shiftsCount == 1) "job" else "jobs"} • Net ${CurrencyFormatter.format(monthSummary.totalNetEarningsMinor, currency)}",
-                            style = TabularAmountSmallStyle.copy(fontSize = 11.sp),
-                            color = c.mint,
-                        )
-                    }
-                    IconButton(
-                        onClick = { onShiftMonth(1) },
-                        modifier = Modifier.testTag("calendar_next_month"),
-                    ) {
-                        Icon(
-                            imageVector = ShiftLogIcons.ChevronRight,
-                            contentDescription = "Next month",
-                            tint = SurfaceWhite,
-                            modifier = Modifier.size(ShiftLogDimens.IconMedium),
-                        )
+                        IconButton(
+                            onClick = { onShiftMonth(-1) },
+                            modifier = Modifier.testTag("calendar_prev_month"),
+                        ) {
+                            Icon(
+                                imageVector = ShiftLogIcons.ChevronLeft,
+                                contentDescription = "Previous month",
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(ShiftLogDimens.IconMedium),
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = DateUtils.formatMonthYear(monthState.year, monthState.month1Based),
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = SurfaceWhite,
+                            )
+                            Text(
+                                text = "${monthSummary.shiftsCount} ${if (monthSummary.shiftsCount == 1) "shift" else "shifts"} • Net ${CurrencyFormatter.format(monthSummary.totalNetEarningsMinor, currency)}",
+                                style = TabularAmountSmallStyle.copy(fontSize = 11.5.sp),
+                                color = c.mint,
+                            )
+                        }
+                        IconButton(
+                            onClick = { onShiftMonth(1) },
+                            modifier = Modifier.testTag("calendar_next_month"),
+                        ) {
+                            Icon(
+                                imageVector = ShiftLogIcons.ChevronRight,
+                                contentDescription = "Next month",
+                                tint = SurfaceWhite,
+                                modifier = Modifier.size(ShiftLogDimens.IconMedium),
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Weekday labels
                 Row(
@@ -174,9 +172,8 @@ fun WorkCalendarScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Calendar cells displaying date, shift count, daily net earnings, and payment dot
                 val totalCells = offset + daysInMonth
                 val rows = (totalCells + 6) / 7
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -188,7 +185,7 @@ fun WorkCalendarScreen(
                             for (col in 0 until 7) {
                                 val day = r * 7 + col - offset + 1
                                 if (day !in 1..daysInMonth) {
-                                    Spacer(modifier = Modifier.weight(1f).height(58.dp))
+                                    Spacer(modifier = Modifier.weight(1f).height(62.dp))
                                 } else {
                                     val iso = DateUtils.formatIso(monthState.year, monthState.month1Based, day)
                                     val dayWorks = worksByDate[iso].orEmpty()
@@ -211,7 +208,7 @@ fun WorkCalendarScreen(
                                     Column(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(58.dp)
+                                            .height(62.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                             .background(cellBg)
                                             .then(
@@ -258,14 +255,16 @@ fun WorkCalendarScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Clip,
                                             )
-                                            if (dayWorks.size > 1) {
-                                                Text(
-                                                    text = "${dayWorks.size} jobs",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 9.sp),
-                                                    color = if (isToday) c.lavender else c.lavenderText,
-                                                    maxLines = 1,
-                                                )
-                                            }
+                                            Text(
+                                                text = "${dayWorks.size} ${if (dayWorks.size == 1) "job" else "jobs"}",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 8.sp,
+                                                    lineHeight = 9.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                ),
+                                                color = if (isToday) c.lavender else c.lavenderText,
+                                                maxLines = 1,
+                                            )
                                         } else {
                                             Spacer(modifier = Modifier.height(10.dp))
                                         }

@@ -2,15 +2,12 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -82,14 +79,15 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.PaymentHistoryRow
 import com.example.domain.PaymentStatus
-import com.example.ui.theme.BrandEmeraldGreen
-import com.example.ui.theme.CinematicEyebrowStyle
-import com.example.ui.theme.ObsidianVoid
+import com.example.ui.theme.FreshMint
+import com.example.ui.theme.MidnightPlum
+import com.example.ui.theme.MidnightPlumDeep
+import com.example.ui.theme.MidnightPlumElevated
 import com.example.ui.theme.ShiftLogThemeTokens
+import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 import com.example.ui.theme.TabularAmountStyle
-import com.example.ui.theme.TitaniumSilver
 
 private const val HEADER_LOGO_ASPECT_RATIO = 1024f / 201f
 
@@ -112,15 +110,15 @@ fun ShiftLogBrandMark(
 }
 
 /**
- * Official horizontal SHIFTLOG header logo (bold wordmark + custom S symbol on transparent
- * background). Automatically switches between dark-ink (light UI) and crisp white-ink (dark UI).
+ * Official horizontal SHIFTLOG header logo (bold wordmark + custom S symbol).
+ * Automatically adapts between dark-ink (Cloud Light) and crisp white-ink (Midnight Dark).
  */
 @Composable
 fun ShiftLogWordmark(
     modifier: Modifier = Modifier,
     showTagline: Boolean = false,
     onDarkSurface: Boolean = false,
-    logoHeight: Dp = 28.dp,
+    logoHeight: Dp = 26.dp,
 ) {
     val c = ShiftLogThemeTokens.colors
     val useDarkVariant = onDarkSurface || c.isDark
@@ -144,81 +142,54 @@ fun ShiftLogWordmark(
         )
         if (showTagline) {
             Text(
-                text = "DOOMSDAY CINEMATIC EDITION",
-                style = CinematicEyebrowStyle.copy(fontSize = 9.sp, letterSpacing = 1.6.sp),
-                color = if (onDarkSurface) c.mint else c.mintText,
+                text = "Your Work. Your Money. Your Records.",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
+                color = if (onDarkSurface) SurfaceWhite.copy(alpha = 0.78f) else c.inkMuted,
             )
         }
     }
 }
 
 /**
- * SHIFTLOG — DOOMSDAY CINEMATIC EDITION Splash Overlay.
- * Features the slowly rotating arcane cosmic Kirby Krackle portal ring behind the official
- * SHIFTLOG emblem, Cinzel theatrical edition badge, and live Kirby Krackle perimeter field.
+ * Original SHIFTLOG Splash Screen with the S-symbol badge, wordmark, and tagline
+ * over a clean Midnight Plum surface.
  */
 @Composable
 fun ShiftLogSplashOverlay(visible: Boolean) {
-    val c = ShiftLogThemeTokens.colors
     var animStarted by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { animStarted = true }
+
     val logoScale by animateFloatAsState(
-        targetValue = if (animStarted) 1f else 0.86f,
-        animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing),
+        targetValue = if (animStarted) 1f else 0.92f,
+        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
         label = "splash_scale",
     )
     val logoAlpha by animateFloatAsState(
         targetValue = if (animStarted) 1f else 0f,
-        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "splash_alpha",
-    )
-    val infinite = rememberInfiniteTransition(label = "splash_portal")
-    val portalRotation by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 22000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "portal_rotation",
     )
 
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(120)),
-        exit = fadeOut(tween(340)),
+        exit = fadeOut(tween(300, easing = FastOutSlowInEasing)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianVoid),
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MidnightPlum,
+                            MidnightPlumElevated,
+                            MidnightPlumDeep,
+                        ),
+                    )
+                )
+                .testTag("splash_screen"),
             contentAlignment = Alignment.Center,
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_doomsday_backdrop_1796404242003),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(0.65f),
-            )
-
-            // Rotating arcane cosmic Kirby Krackle portal ring behind brand mark
-            Image(
-                painter = painterResource(id = R.drawable.img_doomsday_portal_ring_1796404243089),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(320.dp)
-                    .rotate(portalRotation)
-                    .alpha(0.62f * logoAlpha),
-            )
-
-            KirbyKrackleEdgeField(
-                modifier = Modifier.fillMaxSize(),
-                intensityMultiplier = 1.15f,
-            )
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -226,8 +197,29 @@ fun ShiftLogSplashOverlay(visible: Boolean) {
                     .alpha(logoAlpha)
                     .padding(horizontal = 32.dp),
             ) {
-                ShiftLogBrandMark(size = 86.dp)
-                Spacer(modifier = Modifier.height(22.dp))
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = MidnightPlum.copy(alpha = 0.80f),
+                    border = BorderStroke(
+                        1.2.dp,
+                        Brush.linearGradient(
+                            listOf(
+                                SurfaceWhite.copy(alpha = 0.30f),
+                                FreshMint.copy(alpha = 0.50f),
+                                SoftLavender.copy(alpha = 0.38f),
+                            )
+                        ),
+                    ),
+                    shadowElevation = 18.dp,
+                ) {
+                    Box(
+                        modifier = Modifier.padding(20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ShiftLogBrandMark(size = 76.dp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(24.dp))
                 Image(
                     painter = painterResource(id = R.drawable.brand_header_logo_dark),
                     contentDescription = "SHIFTLOG",
@@ -238,29 +230,11 @@ fun ShiftLogSplashOverlay(visible: Boolean) {
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "DOOMSDAY EDITION",
-                    style = CinematicEyebrowStyle.copy(fontSize = 11.sp, letterSpacing = 3.2.sp),
-                    color = c.lavender,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
                     text = "Your Work. Your Money. Your Records.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = SurfaceWhite.copy(alpha = 0.78f),
+                    color = SurfaceWhite.copy(alpha = 0.80f),
+                    textAlign = TextAlign.Center,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = c.mint.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, c.mint.copy(alpha = 0.48f)),
-                ) {
-                    Text(
-                        text = c.realm.title.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                        color = c.mint,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                    )
-                }
             }
         }
     }
@@ -302,7 +276,7 @@ fun SectionHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                style = MaterialTheme.typography.titleLarge,
                 color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -435,6 +409,9 @@ fun WorkRecordRowItem(
 ) {
     val c = ShiftLogThemeTokens.colors
     val (dayNum, monthShort) = DateUtils.dayAndMonthBadge(item.work.workDate)
+    val displayTitle = item.work.location.ifBlank {
+        item.work.description.ifBlank { "Catering Shift" }
+    }
 
     Row(
         modifier = modifier
@@ -444,7 +421,7 @@ fun WorkRecordRowItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Forged Obsidian-Titanium date emblem with realm energy highlight
+        // Midnight Plum Liquid Glass date badge
         Column(
             modifier = Modifier
                 .width(46.dp)
@@ -457,7 +434,7 @@ fun WorkRecordRowItem(
                 .border(
                     width = 1.dp,
                     brush = Brush.linearGradient(
-                        listOf(TitaniumSilver.copy(alpha = 0.28f), c.mint.copy(alpha = 0.35f))
+                        listOf(SurfaceWhite.copy(alpha = 0.25f), FreshMint.copy(alpha = 0.35f))
                     ),
                     shape = RoundedCornerShape(14.dp),
                 )
@@ -476,15 +453,15 @@ fun WorkRecordRowItem(
                 text = monthShort.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 9.sp,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.5.sp,
                 ),
-                color = c.mint,
+                color = FreshMint,
             )
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = item.work.location,
+                text = displayTitle,
                 style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
                 color = c.ink,
                 maxLines = 1,
@@ -493,6 +470,9 @@ fun WorkRecordRowItem(
             Spacer(modifier = Modifier.height(2.dp))
             val metaParts = buildList {
                 if (item.work.takenByPerson.isNotBlank()) add("By ${item.work.takenByPerson}")
+                if (item.work.paymentResponsiblePerson.isNotBlank() && item.work.paymentResponsiblePerson != item.work.takenByPerson) {
+                    add("Payer ${item.work.paymentResponsiblePerson}")
+                }
                 if (item.tipsMinor > 0L) add("+${CurrencyFormatter.format(item.tipsMinor, currency)} tips")
                 if (item.totalExpensesMinor > 0L) add("-${CurrencyFormatter.format(item.totalExpensesMinor, currency)} exp")
             }
@@ -547,6 +527,9 @@ fun PaymentRecordRowItem(
 ) {
     val c = ShiftLogThemeTokens.colors
     val (dayNum, monthShort) = DateUtils.dayAndMonthBadge(row.payment.paymentDate)
+    val displayTitle = row.work.location.ifBlank {
+        row.work.description.ifBlank { "Catering Shift" }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -578,7 +561,7 @@ fun PaymentRecordRowItem(
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = row.work.location,
+                text = displayTitle,
                 style = MaterialTheme.typography.titleSmall,
                 color = c.ink,
                 maxLines = 1,
@@ -656,6 +639,66 @@ fun EmptyStatePanel(
 }
 
 @Composable
+fun LoadingStatePanel(
+    message: String = "Loading records...",
+    modifier: Modifier = Modifier,
+) {
+    val c = ShiftLogThemeTokens.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CircularProgressIndicator(
+            color = c.mint,
+            trackColor = c.surfaceMuted,
+            strokeWidth = 3.dp,
+            modifier = Modifier.size(34.dp),
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = c.inkMuted,
+        )
+    }
+}
+
+@Composable
+fun ErrorStateBanner(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = ShiftLogThemeTokens.colors
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = c.roseSoft,
+        border = BorderStroke(1.dp, c.rose.copy(alpha = 0.35f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = ShiftLogIcons.AlertCircle,
+                contentDescription = null,
+                tint = c.rose,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = c.rose,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
 fun PrimaryMintButton(
     text: String,
     onClick: () -> Unit,
@@ -663,7 +706,6 @@ fun PrimaryMintButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    val c = ShiftLogThemeTokens.colors
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -671,10 +713,10 @@ fun PrimaryMintButton(
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.42f)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = c.mint,
-            contentColor = ObsidianVoid,
-            disabledContainerColor = c.mint.copy(alpha = 0.4f),
-            disabledContentColor = ObsidianVoid.copy(alpha = 0.5f),
+            containerColor = FreshMint,
+            contentColor = MidnightPlum,
+            disabledContainerColor = FreshMint.copy(alpha = 0.4f),
+            disabledContentColor = MidnightPlum.copy(alpha = 0.5f),
         ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
@@ -705,10 +747,10 @@ fun PrimaryPlumButton(
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.30f) else c.mint.copy(alpha = 0.40f)),
+        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.28f) else FreshMint.copy(alpha = 0.40f)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (c.isDark) c.lavender else c.plumHero,
-            contentColor = if (c.isDark) ObsidianVoid else SurfaceWhite,
+            containerColor = if (c.isDark) SoftLavender else MidnightPlum,
+            contentColor = if (c.isDark) MidnightPlum else SurfaceWhite,
         ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     ) {
@@ -766,21 +808,21 @@ fun FilterPillChip(
 ) {
     val c = ShiftLogThemeTokens.colors
     val bg = when {
-        selected && c.isDark -> c.mint
-        selected -> c.plumHero
-        c.isDark -> c.surfaceElevated.copy(alpha = 0.72f)
-        else -> SurfaceWhite.copy(alpha = 0.80f)
+        selected && c.isDark -> FreshMint
+        selected -> MidnightPlum
+        c.isDark -> c.glassSurfaceDense
+        else -> SurfaceWhite.copy(alpha = 0.84f)
     }
     val fg = when {
-        selected && c.isDark -> ObsidianVoid
+        selected && c.isDark -> MidnightPlum
         selected -> SurfaceWhite
         else -> c.inkSecondary
     }
     val borderStroke = when {
-        selected && c.isDark -> BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.48f))
-        selected -> BorderStroke(1.dp, c.mint.copy(alpha = 0.55f))
-        c.isDark -> BorderStroke(1.dp, TitaniumSilver.copy(alpha = 0.18f))
-        else -> BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.92f))
+        selected && c.isDark -> BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.45f))
+        selected -> BorderStroke(1.dp, FreshMint.copy(alpha = 0.50f))
+        c.isDark -> BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.16f))
+        else -> BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.94f))
     }
     Surface(
         modifier = modifier
@@ -980,7 +1022,7 @@ fun ConfirmDangerDialog(
     val c = ShiftLogThemeTokens.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (c.isDark) c.surfaceElevated.copy(alpha = 0.96f) else SurfaceWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.96f) else SurfaceWhite.copy(alpha = 0.97f),
         titleContentColor = c.ink,
         textContentColor = c.inkSecondary,
         shape = RoundedCornerShape(28.dp),
@@ -1017,16 +1059,16 @@ fun ShiftLogToastBanner(
     val c = ShiftLogThemeTokens.colors
     AnimatedVisibility(
         visible = !message.isNullOrBlank(),
-        enter = fadeIn(tween(180)),
-        exit = fadeOut(tween(240)),
+        enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { -it / 2 },
+        exit = fadeOut(tween(220)) + slideOutVertically(tween(220)) { -it / 2 },
         modifier = modifier,
     ) {
         Surface(
             shape = CircleShape,
-            color = if (isError) c.rose.copy(alpha = 0.94f) else c.plumHero.copy(alpha = 0.94f),
+            color = if (isError) c.rose.copy(alpha = 0.95f) else MidnightPlum.copy(alpha = 0.95f),
             border = BorderStroke(
                 1.dp,
-                if (isError) SurfaceWhite.copy(alpha = 0.35f) else c.mint.copy(alpha = 0.70f),
+                if (isError) SurfaceWhite.copy(alpha = 0.38f) else FreshMint.copy(alpha = 0.72f),
             ),
             shadowElevation = 14.dp,
         ) {
@@ -1038,7 +1080,7 @@ fun ShiftLogToastBanner(
                 Icon(
                     imageVector = if (isError) ShiftLogIcons.AlertCircle else ShiftLogIcons.CheckCircle,
                     contentDescription = null,
-                    tint = if (isError) SurfaceWhite else c.mint,
+                    tint = if (isError) SurfaceWhite else FreshMint,
                     modifier = Modifier.size(ShiftLogDimens.IconSmall),
                 )
                 Text(

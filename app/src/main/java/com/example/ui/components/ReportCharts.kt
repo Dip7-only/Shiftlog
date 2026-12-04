@@ -721,7 +721,7 @@ fun WorkActivityHeatmap(
                                         fontSize = 10.sp,
                                         fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Normal,
                                     ),
-                                    color = if (count > 0) c.obsidianVoid else c.inkMuted,
+                                    color = if (count > 0) MidnightPlum else c.inkMuted,
                                 )
                             }
                         }

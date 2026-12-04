@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -51,11 +52,8 @@ import com.example.ui.components.ShiftLogDimens
 import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.FreshMint
 import com.example.ui.theme.HeroAmountStyle
-import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 
@@ -237,21 +235,40 @@ fun ReportsScreen(
             }
         }
 
-        // 3. Financial Summary Cards (Hero Net Banner + Detailed Financial Summary)
+        // 3. Midnight Plum Net Earnings Hero Panel
         item {
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
                 padding = PaddingValues(20.dp),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "NET EARNINGS",
-                        style = com.example.ui.theme.CinematicEyebrowStyle.copy(
-                            fontSize = 10.sp,
-                            letterSpacing = 1.6.sp,
-                        ),
-                        color = c.mint,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "NET EARNINGS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                letterSpacing = 1.4.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = c.mint,
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(99.dp),
+                            color = SurfaceWhite.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.16f)),
+                        ) {
+                            Text(
+                                text = report.periodType.label.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.8.sp),
+                                color = c.lavender,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = CurrencyFormatter.format(report.summary.totalNetEarningsMinor, currency),
@@ -261,18 +278,22 @@ fun ReportsScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceWhite.copy(alpha = 0.08f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = SurfaceWhite.copy(alpha = 0.09f),
+                        border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.15f)),
                     ) {
-                        ReportHeroMiniStat("Gross", CurrencyFormatter.format(report.summary.totalGrossEarningsMinor, currency), SurfaceWhite)
-                        ReportHeroMiniStat("Expenses", CurrencyFormatter.format(report.summary.totalExpensesMinor, currency), c.lavender)
-                        ReportHeroMiniStat("Tips", CurrencyFormatter.format(report.summary.totalTipsMinor, currency), c.mint)
-                        ReportHeroMiniStat("Jobs", "${report.summary.shiftsCount}", SurfaceWhite)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            ReportHeroMiniStat("Gross", CurrencyFormatter.format(report.summary.totalGrossEarningsMinor, currency), SurfaceWhite)
+                            ReportHeroMiniStat("Expenses", CurrencyFormatter.format(report.summary.totalExpensesMinor, currency), c.lavender)
+                            ReportHeroMiniStat("Tips", CurrencyFormatter.format(report.summary.totalTipsMinor, currency), c.mint)
+                            ReportHeroMiniStat("Jobs", "${report.summary.shiftsCount}", SurfaceWhite)
+                        }
                     }
                 }
             }
@@ -418,7 +439,7 @@ private fun ReportHeroMiniStat(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = SurfaceWhite.copy(alpha = 0.65f),
+            color = SurfaceWhite.copy(alpha = 0.68f),
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
