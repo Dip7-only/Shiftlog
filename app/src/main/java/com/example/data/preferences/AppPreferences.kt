@@ -1,0 +1,84 @@
+package com.example.data.preferences
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.domain.CurrencyOption
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+private val Context.shiftLogDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "shiftlog_settings"
+)
+
+enum class ThemeMode(val code: String, val label: String) {
+    SYSTEM("system", "Match phone"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    companion object {
+        fun fromCode(code: String?): ThemeMode {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+        }
+    }
+}
+
+data class UserPreferences(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val currency: CurrencyOption = CurrencyOption.INR,
+    val hasUndoRestoreSnapshot: Boolean = false,
+)
+
+class AppPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val IS_DARK_THEME_LEGACY = booleanPreferencesKey("is_dark_theme")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val CURRENCY_CODE = stringPreferencesKey("currency_code")
+        val UNDO_RESTORE_JSON = stringPreferencesKey("undo_restore_json")
+    }
+
+    val preferences: Flow<UserPreferences> = context.shiftLogDataStore.data.map { prefs ->
+        val mode = prefs[Keys.THEME_MODE]?.let { ThemeMode.fromCode(it) }
+            ?: prefs[Keys.IS_DARK_THEME_LEGACY]?.let { if (it) ThemeMode.DARK else ThemeMode.LIGHT }
+            ?: ThemeMode.SYSTEM
+        UserPreferences(
+            themeMode = mode,
+            currency = CurrencyOption.fromCode(prefs[Keys.CURRENCY_CODE]),
+            hasUndoRestoreSnapshot = !prefs[Keys.UNDO_RESTORE_JSON].isNullOrBlank(),
+        )
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.shiftLogDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode.code
+        }
+    }
+
+    suspend fun setCurrency(currency: CurrencyOption) {
+        context.shiftLogDataStore.edit { prefs ->
+            prefs[Keys.CURRENCY_CODE] = currency.code
+        }
+    }
+
+    suspend fun saveUndoSnapshot(json: String) {
+        context.shiftLogDataStore.edit { prefs ->
+            prefs[Keys.UNDO_RESTORE_JSON] = json
+        }
+    }
+
+    suspend fun getUndoSnapshot(): String? {
+        return context.shiftLogDataStore.data.first()[Keys.UNDO_RESTORE_JSON]
+    }
+
+    suspend fun clearUndoSnapshot() {
+        context.shiftLogDataStore.edit { prefs ->
+            prefs.remove(Keys.UNDO_RESTORE_JSON)
+        }
+    }
+}

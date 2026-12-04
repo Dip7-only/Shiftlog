@@ -1,0 +1,6 @@
+{
+  "name": "ShiftLog",
+  "description": "Personal work shift, earnings, and payment tracker for catering workers. Track shifts, partial payments, pending balances, reports, and offline backups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

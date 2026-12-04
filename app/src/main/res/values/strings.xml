@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">ShiftLog</string>
+    <string name="brand_wordmark">SHIFTLOG</string>
+    <string name="brand_tagline">Your Work. Your Money. Your Records.</string>
+    <string name="brand_version">4.0.0</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_payments">Payments</string>
+    <string name="nav_history">History</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_close">Close</string>
+</resources>
