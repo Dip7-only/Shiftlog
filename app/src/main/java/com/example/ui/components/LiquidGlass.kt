@@ -17,19 +17,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,10 +64,64 @@ import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 
 /**
+ * Global design system tokens ensuring identical spacing, radii, typography alignment,
+ * icon metrics, and safe-area clearances on every screen in SHIFTLOG.
+ */
+object ShiftLogDimens {
+    val ScreenHorizontal = 16.dp
+    val ScreenTop = 8.dp
+    val SectionGap = 16.dp
+    val ItemGap = 12.dp
+    val CompactGap = 8.dp
+
+    val TopBarMinHeight = 64.dp
+    val CardPadding = 16.dp
+    val CardCorner = 24.dp
+    val HeroCorner = 26.dp
+    val ButtonCorner = 14.dp
+    val ButtonMinHeight = 48.dp
+    val TouchTarget = 48.dp
+
+    val IconSmall = 18.dp
+    val IconMedium = 20.dp
+    val IconNav = 21.dp
+
+    val FloatingNavHorizontalMargin = 16.dp
+    val FloatingNavBottomMargin = 12.dp
+    val FabEndMargin = 16.dp
+    val FabBottomOffset = 94.dp
+
+    /** Bottom scroll padding for screens displaying both Floating Nav Bar and FAB */
+    val ScrollBottomWithFab = 164.dp
+
+    /** Bottom scroll padding for screens displaying Floating Nav Bar without FAB */
+    val ScrollBottomNavOnly = 120.dp
+}
+
+/**
+ * Computes consistent LazyColumn ContentPadding respecting Android system navigation bars
+ * so the bottom-most item, card, or button always scrolls comfortably above the floating pill.
+ */
+@Composable
+fun shiftLogScrollContentPadding(
+    hasFab: Boolean = true,
+    top: Dp = ShiftLogDimens.ScreenTop,
+): PaddingValues {
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val extraBottom = if (hasFab) ShiftLogDimens.ScrollBottomWithFab else ShiftLogDimens.ScrollBottomNavOnly
+    return PaddingValues(
+        start = ShiftLogDimens.ScreenHorizontal,
+        end = ShiftLogDimens.ScreenHorizontal,
+        top = top,
+        bottom = extraBottom + navBottomInset,
+    )
+}
+
+/**
  * Performant Liquid Glass ambient backdrop behind scrollable screens.
- * Uses subtle Soft Lavender (#A78BFA) and Fresh Mint Green (#5EDB8A) atmospheric orbs over
- * Cloud White (#F5F3FA) / Midnight Plum (#0E0C1C), applying native RenderEffect blur on API 31+
- * strictly to this static background layer so scrolling stays locked at 60/120 fps.
+ * Renders subtle Soft Lavender (#A78BFA) and Fresh Mint Green (#5EDB8A) atmospheric light
+ * fields over Cloud White (#F5F3FA) / Midnight Plum (#0E0C1C), using RenderEffect blur on API 31+
+ * strictly on this static layer so scrolling stays smooth at 60/120 fps.
  */
 @Composable
 fun LiquidGlassBackdrop(
@@ -73,7 +129,7 @@ fun LiquidGlassBackdrop(
 ) {
     val c = ShiftLogThemeTokens.colors
     val blurMod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(42.dp)
+        Modifier.blur(44.dp)
     } else {
         Modifier
     }
@@ -88,34 +144,34 @@ fun LiquidGlassBackdrop(
                 .fillMaxSize()
                 .then(blurMod),
         ) {
-            val lavenderAlpha = if (c.isDark) 0.16f else 0.13f
-            val mintAlpha = if (c.isDark) 0.12f else 0.11f
+            val lavenderAlpha = if (c.isDark) 0.17f else 0.14f
+            val mintAlpha = if (c.isDark) 0.13f else 0.11f
 
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(SoftLavender.copy(alpha = lavenderAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.10f),
+                    center = Offset(size.width * 0.88f, size.height * 0.08f),
                     radius = size.width * 0.72f,
                 ),
-                center = Offset(size.width * 0.88f, size.height * 0.10f),
+                center = Offset(size.width * 0.88f, size.height * 0.08f),
                 radius = size.width * 0.72f,
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(FreshMint.copy(alpha = mintAlpha), Color.Transparent),
-                    center = Offset(size.width * 0.12f, size.height * 0.44f),
+                    center = Offset(size.width * 0.10f, size.height * 0.44f),
                     radius = size.width * 0.62f,
                 ),
-                center = Offset(size.width * 0.12f, size.height * 0.44f),
+                center = Offset(size.width * 0.10f, size.height * 0.44f),
                 radius = size.width * 0.62f,
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(SoftLavender.copy(alpha = lavenderAlpha * 0.8f), Color.Transparent),
-                    center = Offset(size.width * 0.80f, size.height * 0.86f),
+                    center = Offset(size.width * 0.82f, size.height * 0.86f),
                     radius = size.width * 0.68f,
                 ),
-                center = Offset(size.width * 0.80f, size.height * 0.86f),
+                center = Offset(size.width * 0.82f, size.height * 0.86f),
                 radius = size.width * 0.68f,
             )
         }
@@ -123,14 +179,130 @@ fun LiquidGlassBackdrop(
 }
 
 /**
- * Translucent Liquid Glass card container with frosted surface sheen, specular diagonal
- * reflection, refractive top-left border highlight, and realistic soft shadow.
+ * Unified Top App Bar used on every SHIFTLOG screen for consistent height, alignment,
+ * title/subtitle hierarchy, and frosted Liquid Glass action slots.
+ */
+@Composable
+fun ShiftLogTopAppBar(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val c = ShiftLogThemeTokens.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = ShiftLogDimens.TopBarMinHeight)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (leading != null) {
+            leading()
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp,
+                ),
+                color = c.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.inkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (actions != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                content = actions,
+            )
+        }
+    }
+}
+
+/**
+ * Frosted Liquid Glass circular icon button (strict 48dp touch target) with refractive rim,
+ * top specular sheen, and Material ripple for consistent Top App Bar & toolbar actions.
+ */
+@Composable
+fun LiquidGlassIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+) {
+    val c = ShiftLogThemeTokens.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val baseFill = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f)
+    val rim = if (c.isDark) {
+        Brush.linearGradient(listOf(SurfaceWhite.copy(alpha = 0.24f), SoftLavender.copy(alpha = 0.16f)))
+    } else {
+        Brush.linearGradient(listOf(SurfaceWhite.copy(alpha = 0.98f), SoftLavender.copy(alpha = 0.28f)))
+    }
+
+    Box(
+        modifier = modifier
+            .size(ShiftLogDimens.TouchTarget)
+            .shadow(
+                elevation = if (c.isDark) 8.dp else 5.dp,
+                shape = CircleShape,
+                ambientColor = MidnightPlum.copy(alpha = 0.14f),
+                spotColor = MidnightPlum.copy(alpha = 0.16f),
+            )
+            .clip(CircleShape)
+            .background(baseFill)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        SurfaceWhite.copy(alpha = if (c.isDark) 0.10f else 0.55f),
+                        Color.Transparent,
+                    ),
+                )
+            )
+            .border(1.dp, rim, CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = if (c.isDark) FreshMint else MidnightPlum),
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint ?: c.ink,
+            modifier = Modifier.size(ShiftLogDimens.IconMedium),
+        )
+    }
+}
+
+/**
+ * Translucent Liquid Glass card container with layered frosted fill, diagonal glass
+ * reflection, crisp top specular edge highlight, refractive border rim, and soft shadow.
  */
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
-    padding: PaddingValues = PaddingValues(16.dp),
+    shape: Shape = RoundedCornerShape(ShiftLogDimens.CardCorner),
+    padding: PaddingValues = PaddingValues(ShiftLogDimens.CardPadding),
     containerColor: Color? = null,
     borderColor: Color? = null,
     elevation: Dp? = null,
@@ -148,7 +320,7 @@ fun LiquidGlassCard(
     val specularBrush = if (c.isDark) {
         Brush.linearGradient(
             colors = listOf(
-                SurfaceWhite.copy(alpha = 0.08f),
+                SurfaceWhite.copy(alpha = 0.09f),
                 Color.Transparent,
                 SoftLavender.copy(alpha = 0.05f),
             ),
@@ -156,28 +328,36 @@ fun LiquidGlassCard(
     } else {
         Brush.linearGradient(
             colors = listOf(
-                SurfaceWhite.copy(alpha = 0.68f),
-                SurfaceWhite.copy(alpha = 0.14f),
+                SurfaceWhite.copy(alpha = 0.72f),
+                SurfaceWhite.copy(alpha = 0.16f),
                 SoftLavender.copy(alpha = 0.05f),
             ),
         )
     }
+
+    val topEdgeSheen = Brush.verticalGradient(
+        colors = listOf(
+            SurfaceWhite.copy(alpha = if (c.isDark) 0.08f else 0.50f),
+            Color.Transparent,
+            Color.Transparent,
+        ),
+    )
 
     val rimBrush = if (borderColor != null) {
         Brush.linearGradient(listOf(borderColor, borderColor.copy(alpha = 0.55f)))
     } else if (c.isDark) {
         Brush.linearGradient(
             colors = listOf(
-                SurfaceWhite.copy(alpha = 0.18f),
-                SoftLavender.copy(alpha = 0.14f),
-                FreshMint.copy(alpha = 0.08f),
+                SurfaceWhite.copy(alpha = 0.22f),
+                SoftLavender.copy(alpha = 0.15f),
+                FreshMint.copy(alpha = 0.10f),
             ),
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                SurfaceWhite.copy(alpha = 0.96f),
-                SoftLavender.copy(alpha = 0.24f),
+                SurfaceWhite.copy(alpha = 0.98f),
+                SoftLavender.copy(alpha = 0.26f),
                 FreshMint.copy(alpha = 0.18f),
             ),
         )
@@ -191,12 +371,13 @@ fun LiquidGlassCard(
             .shadow(
                 elevation = shadowElev,
                 shape = shape,
-                ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.50f) else MidnightPlum.copy(alpha = 0.12f),
-                spotColor = if (c.isDark) Color.Black.copy(alpha = 0.55f) else MidnightPlum.copy(alpha = 0.14f),
+                ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.52f) else MidnightPlum.copy(alpha = 0.12f),
+                spotColor = if (c.isDark) Color.Black.copy(alpha = 0.56f) else MidnightPlum.copy(alpha = 0.14f),
             )
             .clip(shape)
             .background(baseColor)
             .background(specularBrush)
+            .background(topEdgeSheen)
             .border(width = 1.dp, brush = rimBrush, shape = shape)
             .then(
                 if (onClick != null) {
@@ -220,18 +401,18 @@ fun LiquidGlassCard(
 }
 
 /**
- * Midnight Plum (#17152B) Liquid Glass Hero / Summary panel with soft Mint & Lavender internal
- * glass light diffusion, subtle diagonal reflection, and crisp translucent glass border.
+ * Midnight Plum (#17152B) Liquid Glass Hero / Summary panel with API 31+ blurred Mint &
+ * Lavender internal light diffusion, layered reflection sheen, and refractive glass border.
  */
 @Composable
 fun LiquidGlassPlumPanel(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(26.dp),
+    shape: Shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
     padding: PaddingValues = PaddingValues(20.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
     val glassBlur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.blur(26.dp)
+        Modifier.blur(28.dp)
     } else {
         Modifier
     }
@@ -249,9 +430,9 @@ fun LiquidGlassPlumPanel(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        MidnightPlum.copy(alpha = 0.94f),
-                        MidnightPlumElevated.copy(alpha = 0.90f),
-                        Color(0xFF231F44).copy(alpha = 0.92f),
+                        MidnightPlum.copy(alpha = 0.95f),
+                        MidnightPlumElevated.copy(alpha = 0.91f),
+                        Color(0xFF231F44).copy(alpha = 0.93f),
                     ),
                 )
             )
@@ -259,15 +440,14 @@ fun LiquidGlassPlumPanel(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        SurfaceWhite.copy(alpha = 0.28f),
-                        SoftLavender.copy(alpha = 0.22f),
-                        FreshMint.copy(alpha = 0.24f),
+                        SurfaceWhite.copy(alpha = 0.30f),
+                        SoftLavender.copy(alpha = 0.24f),
+                        FreshMint.copy(alpha = 0.26f),
                     ),
                 ),
                 shape = shape,
             ),
     ) {
-        // Blurred internal Liquid Glass glow layer
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -300,7 +480,7 @@ fun LiquidGlassPlumPanel(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            SurfaceWhite.copy(alpha = 0.10f),
+                            SurfaceWhite.copy(alpha = 0.12f),
                             Color.Transparent,
                             Color.Transparent,
                         ),
@@ -339,21 +519,55 @@ fun LiquidGlassPillContainer(
             .clip(shape)
             .background(
                 if (c.isDark) MidnightPlumElevated.copy(alpha = 0.82f)
-                else SurfaceWhite.copy(alpha = 0.80f)
+                else SurfaceWhite.copy(alpha = 0.82f)
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        SurfaceWhite.copy(alpha = if (c.isDark) 0.08f else 0.45f),
+                        Color.Transparent,
+                    ),
+                )
             )
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = if (c.isDark) {
-                        listOf(SurfaceWhite.copy(alpha = 0.20f), SoftLavender.copy(alpha = 0.16f))
+                        listOf(SurfaceWhite.copy(alpha = 0.22f), SoftLavender.copy(alpha = 0.16f))
                     } else {
-                        listOf(SurfaceWhite.copy(alpha = 0.95f), SoftLavender.copy(alpha = 0.26f))
+                        listOf(SurfaceWhite.copy(alpha = 0.98f), SoftLavender.copy(alpha = 0.28f))
                     },
                 ),
                 shape = shape,
             )
             .padding(padding),
         content = content,
+    )
+}
+
+/**
+ * Subtle bottom atmospheric fade placed behind the floating pill navigation bar so scrolled
+ * content visually separates from the floating bar without hard cutoffs or blocking gestures.
+ */
+@Composable
+fun LiquidGlassBottomNavScrim(
+    modifier: Modifier = Modifier,
+) {
+    val c = ShiftLogThemeTokens.colors
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .height(92.dp)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        c.background.copy(alpha = 0.62f),
+                        c.background.copy(alpha = 0.92f),
+                    ),
+                )
+            ),
     )
 }
 
@@ -366,8 +580,9 @@ data class FloatingNavItem(
 
 /**
  * Premium Floating Pill Bottom Navigation Bar with Liquid Glass translucency,
- * subtle internal blur sheen, realistic floating shadow, gesture-bar safe-area padding,
- * 48dp+ touch targets, and smooth spring-animated Fresh Mint Green (#5EDB8A) active state.
+ * internal ambient diffusion, top specular reflection, realistic floating shadow,
+ * gesture-bar safe-area padding, 48dp+ touch targets, and smooth spring-animated
+ * Fresh Mint Green (#5EDB8A) active state.
  */
 @Composable
 fun LiquidGlassFloatingNavBar(
@@ -388,7 +603,11 @@ fun LiquidGlassFloatingNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            .padding(
+                start = ShiftLogDimens.FloatingNavHorizontalMargin,
+                end = ShiftLogDimens.FloatingNavHorizontalMargin,
+                bottom = ShiftLogDimens.FloatingNavBottomMargin,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -398,15 +617,15 @@ fun LiquidGlassFloatingNavBar(
                 .shadow(
                     elevation = if (c.isDark) 24.dp else 20.dp,
                     shape = pillShape,
-                    ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.65f) else MidnightPlum.copy(alpha = 0.22f),
-                    spotColor = if (c.isDark) Color.Black.copy(alpha = 0.70f) else MidnightPlum.copy(alpha = 0.26f),
+                    ambientColor = if (c.isDark) Color.Black.copy(alpha = 0.68f) else MidnightPlum.copy(alpha = 0.22f),
+                    spotColor = if (c.isDark) Color.Black.copy(alpha = 0.72f) else MidnightPlum.copy(alpha = 0.26f),
                 )
                 .clip(pillShape)
                 .background(
                     if (c.isDark) {
-                        MidnightPlum.copy(alpha = 0.86f)
+                        MidnightPlum.copy(alpha = 0.88f)
                     } else {
-                        SurfaceWhite.copy(alpha = 0.86f)
+                        SurfaceWhite.copy(alpha = 0.88f)
                     }
                 )
                 .border(
@@ -414,22 +633,22 @@ fun LiquidGlassFloatingNavBar(
                     brush = Brush.linearGradient(
                         colors = if (c.isDark) {
                             listOf(
-                                SurfaceWhite.copy(alpha = 0.26f),
-                                SoftLavender.copy(alpha = 0.20f),
-                                FreshMint.copy(alpha = 0.22f),
+                                SurfaceWhite.copy(alpha = 0.28f),
+                                SoftLavender.copy(alpha = 0.22f),
+                                FreshMint.copy(alpha = 0.24f),
                             )
                         } else {
                             listOf(
                                 SurfaceWhite.copy(alpha = 0.98f),
-                                SoftLavender.copy(alpha = 0.34f),
-                                FreshMint.copy(alpha = 0.28f),
+                                SoftLavender.copy(alpha = 0.36f),
+                                FreshMint.copy(alpha = 0.30f),
                             )
                         },
                     ),
                     shape = pillShape,
                 ),
         ) {
-            // Subtle frosted ambient glass tint inside the floating pill
+            // Subtle frosted ambient glass refraction inside the floating pill
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
@@ -437,7 +656,7 @@ fun LiquidGlassFloatingNavBar(
             ) {
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(SoftLavender.copy(alpha = if (c.isDark) 0.16f else 0.12f), Color.Transparent),
+                        colors = listOf(SoftLavender.copy(alpha = if (c.isDark) 0.17f else 0.13f), Color.Transparent),
                         center = Offset(size.width * 0.18f, size.height * 0.20f),
                         radius = size.width * 0.35f,
                     ),
@@ -446,7 +665,7 @@ fun LiquidGlassFloatingNavBar(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(FreshMint.copy(alpha = if (c.isDark) 0.14f else 0.12f), Color.Transparent),
+                        colors = listOf(FreshMint.copy(alpha = if (c.isDark) 0.15f else 0.13f), Color.Transparent),
                         center = Offset(size.width * 0.82f, size.height * 0.80f),
                         radius = size.width * 0.35f,
                     ),
@@ -455,14 +674,14 @@ fun LiquidGlassFloatingNavBar(
                 )
             }
 
-            // Soft top specular reflection band
+            // Soft top specular glass reflection band
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                SurfaceWhite.copy(alpha = if (c.isDark) 0.09f else 0.45f),
+                                SurfaceWhite.copy(alpha = if (c.isDark) 0.10f else 0.48f),
                                 Color.Transparent,
                             ),
                         )
@@ -481,7 +700,7 @@ fun LiquidGlassFloatingNavBar(
                     val pillBg by animateColorAsState(
                         targetValue = when {
                             selected && c.isDark -> FreshMint
-                            selected -> FreshMint.copy(alpha = 0.26f)
+                            selected -> FreshMint.copy(alpha = 0.28f)
                             else -> Color.Transparent
                         },
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -489,7 +708,6 @@ fun LiquidGlassFloatingNavBar(
                     )
                     val iconTint by animateColorAsState(
                         targetValue = when {
-                            selected && c.isDark -> MidnightPlum
                             selected -> MidnightPlum
                             c.isDark -> SurfaceWhite.copy(alpha = 0.68f)
                             else -> MidnightPlum.copy(alpha = 0.62f)
@@ -499,7 +717,6 @@ fun LiquidGlassFloatingNavBar(
                     )
                     val labelTint by animateColorAsState(
                         targetValue = when {
-                            selected && c.isDark -> MidnightPlum
                             selected -> MidnightPlum
                             c.isDark -> SurfaceWhite.copy(alpha = 0.62f)
                             else -> MidnightPlum.copy(alpha = 0.56f)
@@ -528,7 +745,7 @@ fun LiquidGlassFloatingNavBar(
                                 if (selected && !c.isDark) {
                                     Modifier.border(
                                         width = 1.dp,
-                                        color = FreshMint.copy(alpha = 0.72f),
+                                        color = FreshMint.copy(alpha = 0.78f),
                                         shape = RoundedCornerShape(24.dp),
                                     )
                                 } else {
@@ -552,7 +769,7 @@ fun LiquidGlassFloatingNavBar(
                                 imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                                 contentDescription = item.label,
                                 tint = iconTint,
-                                modifier = Modifier.size(21.dp),
+                                modifier = Modifier.size(ShiftLogDimens.IconNav),
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -574,8 +791,8 @@ fun LiquidGlassFloatingNavBar(
 }
 
 /**
- * Liquid Glass Floating Action Button in Fresh Mint Green (#5EDB8A) with specular top highlight,
- * soft mint ambient shadow, and crisp Midnight Plum (+) icon.
+ * Liquid Glass Floating Action Button in Fresh Mint Green (#5EDB8A) with top specular sheen,
+ * refractive rim border, soft mint ambient shadow, and custom ShiftLogIcons.Plus glyph.
  */
 @Composable
 fun LiquidGlassFab(
@@ -607,7 +824,7 @@ fun LiquidGlassFab(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        SurfaceWhite.copy(alpha = 0.34f),
+                        SurfaceWhite.copy(alpha = 0.36f),
                         Color.Transparent,
                     ),
                 )
@@ -616,7 +833,7 @@ fun LiquidGlassFab(
                 width = 1.dp,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        SurfaceWhite.copy(alpha = 0.72f),
+                        SurfaceWhite.copy(alpha = 0.78f),
                         FreshMint.copy(alpha = 0.45f),
                     ),
                 ),
@@ -631,10 +848,10 @@ fun LiquidGlassFab(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Rounded.Add,
+            imageVector = ShiftLogIcons.Plus,
             contentDescription = contentDescription,
             tint = MidnightPlum,
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }

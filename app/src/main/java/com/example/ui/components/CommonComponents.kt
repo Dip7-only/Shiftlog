@@ -31,13 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -326,8 +319,9 @@ fun SectionHeader(
                     style = MaterialTheme.typography.labelMedium,
                     color = c.lavenderText,
                 )
+                Spacer(modifier = Modifier.width(2.dp))
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = ShiftLogIcons.ChevronRight,
                     contentDescription = null,
                     tint = c.lavenderText,
                     modifier = Modifier.size(16.dp),
@@ -367,20 +361,14 @@ fun MetricTileCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accentContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+            ShiftLogGlassIconBadge(
+                icon = icon,
+                tint = accentColor,
+                containerColor = accentContainer,
+                badgeSize = 34.dp,
+                iconSize = 18.dp,
+                cornerRadius = 11.dp,
+            )
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -601,7 +589,7 @@ fun PaymentRecordRowItem(
 fun EmptyStatePanel(
     title: String,
     subtitle: String,
-    icon: ImageVector = Icons.Outlined.Inbox,
+    icon: ImageVector = ShiftLogIcons.EmptyInbox,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -613,20 +601,14 @@ fun EmptyStatePanel(
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(c.lavenderSoft),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = c.lavenderText,
-                modifier = Modifier.size(28.dp),
-            )
-        }
+        ShiftLogGlassIconBadge(
+            icon = icon,
+            tint = c.lavenderText,
+            containerColor = c.lavenderSoft,
+            badgeSize = 58.dp,
+            iconSize = 26.dp,
+            cornerRadius = 18.dp,
+        )
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = title,
@@ -645,7 +627,7 @@ fun EmptyStatePanel(
             Spacer(modifier = Modifier.height(16.dp))
             PrimaryMintButton(
                 text = actionLabel,
-                icon = Icons.Rounded.Add,
+                icon = ShiftLogIcons.Plus,
                 onClick = onAction,
             )
         }
@@ -920,10 +902,10 @@ fun ShiftLogDatePickerField(
                     color = if (isoDate.isNotBlank()) c.ink else c.inkMuted,
                 )
                 Icon(
-                    imageVector = Icons.Outlined.DateRange,
+                    imageVector = ShiftLogIcons.Calendar,
                     contentDescription = "Choose date",
                     tint = c.lavenderText,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(ShiftLogDimens.IconMedium),
                 )
             }
         }
@@ -1030,10 +1012,10 @@ fun ShiftLogToastBanner(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                    imageVector = if (isError) ShiftLogIcons.AlertCircle else ShiftLogIcons.CheckCircle,
                     contentDescription = null,
                     tint = if (isError) SurfaceWhite else FreshMint,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(ShiftLogDimens.IconSmall),
                 )
                 Text(
                     text = message.orEmpty(),

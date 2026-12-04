@@ -16,15 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.VolunteerActivism
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +51,8 @@ import com.example.ui.components.PaymentRecordRowItem
 import com.example.ui.components.PaymentStatusStackedBar
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShiftLogCard
+import com.example.ui.components.ShiftLogGlassIconBadge
+import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.SingleMetricBarChart
 import com.example.ui.components.WorkActivityHeatmap
 import com.example.ui.theme.FreshMint
@@ -304,7 +297,7 @@ fun TipsAnalyticsSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.VolunteerActivism,
+                        imageVector = ShiftLogIcons.TipsSparkle,
                         contentDescription = null,
                         tint = c.inkMuted,
                         modifier = Modifier.size(20.dp),
@@ -463,7 +456,7 @@ fun PaymentAnalyticsSection(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Payments,
+                        imageVector = ShiftLogIcons.Payments,
                         contentDescription = null,
                         tint = c.inkMuted,
                         modifier = Modifier.size(20.dp),
@@ -604,8 +597,8 @@ private fun MonthSelectorPill(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onPrev, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous $tag", tint = SurfaceWhite, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onPrev, modifier = Modifier.size(36.dp)) {
+                    Icon(ShiftLogIcons.ChevronLeft, contentDescription = "Previous $tag", tint = SurfaceWhite, modifier = Modifier.size(18.dp))
                 }
                 Text(
                     text = label,
@@ -613,8 +606,8 @@ private fun MonthSelectorPill(
                     color = SurfaceWhite,
                     maxLines = 1,
                 )
-                IconButton(onClick = onNext, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "Next $tag", tint = SurfaceWhite, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onNext, modifier = Modifier.size(36.dp)) {
+                    Icon(ShiftLogIcons.ChevronRight, contentDescription = "Next $tag", tint = SurfaceWhite, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -674,7 +667,7 @@ private fun ComparisonMetricRow(
                 ) {
                     if (delta.diff != 0L) {
                         Icon(
-                            imageVector = if (delta.diff > 0L) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
+                            imageVector = if (delta.diff > 0L) ShiftLogIcons.ArrowUp else ShiftLogIcons.ArrowDown,
                             contentDescription = null,
                             tint = badgeFg,
                             modifier = Modifier.size(12.dp),
@@ -711,20 +704,14 @@ fun BestPerformanceInsightsSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MidnightPlum),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.EmojiEvents,
-                    contentDescription = null,
-                    tint = FreshMint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            ShiftLogGlassIconBadge(
+                icon = ShiftLogIcons.Trophy,
+                tint = FreshMint,
+                containerColor = MidnightPlum,
+                badgeSize = 38.dp,
+                iconSize = 20.dp,
+                cornerRadius = 12.dp,
+            )
             Column {
                 Text(
                     text = "Best Performance Insights",

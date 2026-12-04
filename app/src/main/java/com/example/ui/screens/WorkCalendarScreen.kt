@@ -10,32 +10,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -54,14 +47,17 @@ import com.example.ui.components.LegendDotLabel
 import com.example.ui.components.PrimaryMintButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShiftLogCard
+import com.example.ui.components.ShiftLogDimens
+import com.example.ui.components.ShiftLogIcons
+import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.components.WorkRecordRowItem
+import com.example.ui.components.shiftLogScrollContentPadding
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
-import com.example.ui.theme.TabularAmountStyle
 import com.example.ui.viewmodel.CalendarMonthState
 
 @Composable
@@ -86,50 +82,31 @@ fun WorkCalendarScreen(
     val offset = remember(monthState) { DateUtils.firstDayOfMonthMondayOffset(monthState.year, monthState.month1Based) }
     val daysInMonth = remember(monthState) { DateUtils.daysInMonth(monthState.year, monthState.month1Based) }
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color.Transparent)
+            .background(Color.Transparent)
             .testTag("calendar_screen"),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 14.dp,
-            bottom = 148.dp + navBottomInset,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = shiftLogScrollContentPadding(hasFab = true),
+        verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        // 1. Header & Month Switcher
+        // 1. Unified Top App Bar
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        text = "Work Calendar",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = c.ink,
+            ShiftLogTopAppBar(
+                title = "Work Calendar",
+                subtitle = "Tap any day to view or log shifts",
+                actions = {
+                    PrimaryMintButton(
+                        text = "Add",
+                        icon = ShiftLogIcons.Plus,
+                        onClick = { onAddWorkOnDate(todayIso) },
+                        modifier = Modifier.testTag("calendar_add_button"),
                     )
-                    Text(
-                        text = "Tap any day to view or log shifts",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.inkMuted,
-                    )
-                }
-                PrimaryMintButton(
-                    text = "Add",
-                    icon = Icons.Rounded.Add,
-                    onClick = { onAddWorkOnDate(todayIso) },
-                    modifier = Modifier.testTag("calendar_add_button"),
-                )
-            }
+                },
+            )
         }
 
-        // 2. Midnight Plum Calendar Card with daily earnings indicators
+        // 2. Liquid Glass Calendar Card with Midnight Plum Month Bar
         item {
             ShiftLogCard(padding = PaddingValues(14.dp)) {
                 // Month navigation bar
@@ -147,9 +124,10 @@ fun WorkCalendarScreen(
                         modifier = Modifier.testTag("calendar_prev_month"),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ChevronLeft,
+                            imageVector = ShiftLogIcons.ChevronLeft,
                             contentDescription = "Previous month",
                             tint = SurfaceWhite,
+                            modifier = Modifier.size(ShiftLogDimens.IconMedium),
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -169,9 +147,10 @@ fun WorkCalendarScreen(
                         modifier = Modifier.testTag("calendar_next_month"),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
+                            imageVector = ShiftLogIcons.ChevronRight,
                             contentDescription = "Next month",
                             tint = SurfaceWhite,
+                            modifier = Modifier.size(ShiftLogDimens.IconMedium),
                         )
                     }
                 }

@@ -7,34 +7,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,9 +44,11 @@ import com.example.ui.components.FilterPillChip
 import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.ShiftLogCard
 import com.example.ui.components.ShiftLogDatePickerField
+import com.example.ui.components.ShiftLogDimens
+import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.WorkRecordRowItem
+import com.example.ui.components.shiftLogScrollContentPadding
 import com.example.ui.theme.FreshMint
-import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
@@ -81,59 +76,58 @@ fun HistoryScreen(
         filter.toDateIso.isNotBlank() ||
         filter.statusFilter != null
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color.Transparent)
+            .background(Color.Transparent)
             .testTag("history_screen"),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 10.dp,
-            bottom = 148.dp + navBottomInset,
-        ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = shiftLogScrollContentPadding(hasFab = true, top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        text = "Work History",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = c.ink,
-                    )
-                    Text(
-                        text = "${works.size} ${if (works.size == 1) "shift" else "shifts"} matching filters",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.inkMuted,
-                    )
-                }
-                if (hasActiveFilters) {
-                    TextButton(onClick = onClearFilters) {
-                        Text("Reset", color = c.lavenderText)
-                    }
-                }
-            }
-        }
-
-        // Search + Filters Card
+        // Search + Filters Card (with integrated count & reset)
         item {
             ShiftLogCard(padding = PaddingValues(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${works.size} ${if (works.size == 1) "shift" else "shifts"} found",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.ink,
+                    )
+                    if (hasActiveFilters) {
+                        TextButton(
+                            onClick = onClearFilters,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text("Reset Filters", color = c.lavenderText)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 OutlinedTextField(
                     value = filter.query,
                     onValueChange = onQueryChange,
                     placeholder = { Text("Search venue, person, notes...", color = c.inkMuted) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = c.lavenderText) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = ShiftLogIcons.Search,
+                            contentDescription = null,
+                            tint = c.lavenderText,
+                            modifier = Modifier.size(ShiftLogDimens.IconSmall),
+                        )
+                    },
                     trailingIcon = {
                         if (filter.query.isNotEmpty()) {
                             IconButton(onClick = { onQueryChange("") }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear search", tint = c.inkMuted)
+                                Icon(
+                                    imageVector = ShiftLogIcons.Close,
+                                    contentDescription = "Clear search",
+                                    tint = c.inkMuted,
+                                    modifier = Modifier.size(ShiftLogDimens.IconSmall),
+                                )
                             }
                         }
                     },
@@ -265,7 +259,7 @@ fun HistoryScreen(
                         } else {
                             "All catering shifts you log will be organized here."
                         },
-                        icon = Icons.Outlined.History,
+                        icon = ShiftLogIcons.WorkRecords,
                         actionLabel = if (hasActiveFilters) null else "Add Work",
                         onAction = if (hasActiveFilters) null else onAddWork,
                     )

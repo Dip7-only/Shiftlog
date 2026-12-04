@@ -10,33 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.TableChart
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,32 +31,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.preferences.ThemeMode
 import com.example.data.preferences.UserPreferences
 import com.example.domain.CurrencyOption
 import com.example.ui.components.ConfirmDangerDialog
 import com.example.ui.components.FilterPillChip
+import com.example.ui.components.LiquidGlassIconButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShiftLogBrandMark
 import com.example.ui.components.ShiftLogCard
+import com.example.ui.components.ShiftLogDimens
+import com.example.ui.components.ShiftLogGlassIconBadge
+import com.example.ui.components.ShiftLogIcons
+import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.components.ShiftLogWordmark
+import com.example.ui.components.shiftLogScrollContentPadding
 import com.example.ui.theme.BrandDeepNavy
 import com.example.ui.theme.BrandDeepNavyElevated
 import com.example.ui.theme.BrandEmeraldGreen
 import com.example.ui.theme.BrandSpotifyGreen
-import com.example.ui.theme.FreshMint
-import com.example.ui.theme.MidnightPlum
-import com.example.ui.theme.MidnightPlumElevated
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 
 @Composable
@@ -92,59 +75,28 @@ fun SettingsScreen(
     val c = ShiftLogThemeTokens.colors
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
             .testTag("settings_screen"),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 12.dp,
-            bottom = 128.dp + navBottomInset,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = shiftLogScrollContentPadding(hasFab = false),
+        verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        // Top bar
+        // Unified Top App Bar
         item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
-                    border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
-                    shadowElevation = 4.dp,
-                ) {
-                    IconButton(
+            ShiftLogTopAppBar(
+                title = "Profile & Settings",
+                subtitle = "Appearance, currency, backups & data",
+                leading = {
+                    LiquidGlassIconButton(
+                        icon = ShiftLogIcons.ArrowBack,
+                        contentDescription = "Back to Home",
                         onClick = onBack,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("settings_back_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back to Home",
-                            tint = c.ink,
-                        )
-                    }
-                }
-                Column {
-                    Text(
-                        text = "Profile & Settings",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = c.ink,
+                        modifier = Modifier.testTag("settings_back_button"),
                     )
-                    Text(
-                        text = "Appearance, currency, backups & data",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.inkMuted,
-                    )
-                }
-            }
+                },
+            )
         }
 
         // SHIFTLOG Brand Identity Banner (Deep Navy + Spotify/Emerald Green)
@@ -258,7 +210,7 @@ fun SettingsScreen(
                     )
                 }
                 SettingsActionRow(
-                    icon = Icons.Outlined.Backup,
+                    icon = ShiftLogIcons.Backup,
                     iconBg = c.mintSoft,
                     iconTint = c.mintText,
                     title = "Export JSON Backup",
@@ -268,7 +220,7 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = c.border.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionRow(
-                    icon = Icons.Outlined.Restore,
+                    icon = ShiftLogIcons.Restore,
                     iconBg = c.lavenderSoft,
                     iconTint = c.lavenderText,
                     title = "Restore JSON Backup",
@@ -278,7 +230,7 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = c.border.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionRow(
-                    icon = Icons.Outlined.TableChart,
+                    icon = ShiftLogIcons.ExportCsv,
                     iconBg = c.mintSoft,
                     iconTint = c.mintText,
                     title = "Export All Records (CSV)",
@@ -288,7 +240,7 @@ fun SettingsScreen(
                 )
                 HorizontalDivider(color = c.border.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 16.dp))
                 SettingsActionRow(
-                    icon = Icons.Outlined.PictureAsPdf,
+                    icon = ShiftLogIcons.ExportPdf,
                     iconBg = c.lavenderSoft,
                     iconTint = c.lavenderText,
                     title = "Export Analytics Report (PDF)",
@@ -299,7 +251,7 @@ fun SettingsScreen(
                 if (preferences.hasUndoRestoreSnapshot) {
                     HorizontalDivider(color = c.border.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsActionRow(
-                        icon = Icons.Rounded.Undo,
+                        icon = ShiftLogIcons.Undo,
                         iconBg = c.lavenderSoft,
                         iconTint = c.lavenderText,
                         title = "Undo Last Restore",
@@ -318,19 +270,14 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(c.mintSoft),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Shield,
-                            contentDescription = null,
-                            tint = c.mintText,
-                        )
-                    }
+                    ShiftLogGlassIconBadge(
+                        icon = ShiftLogIcons.ShieldLock,
+                        tint = c.mintText,
+                        containerColor = c.mintSoft,
+                        badgeSize = 40.dp,
+                        iconSize = 20.dp,
+                        cornerRadius = 12.dp,
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Private & Offline by Design",
@@ -355,7 +302,7 @@ fun SettingsScreen(
                 borderColor = c.rose.copy(alpha = 0.35f),
             ) {
                 SettingsActionRow(
-                    icon = Icons.Outlined.DeleteForever,
+                    icon = ShiftLogIcons.Delete,
                     iconBg = c.roseSoft,
                     iconTint = c.rose,
                     title = "Delete All Data",
@@ -403,20 +350,14 @@ private fun SettingsActionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(iconBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        ShiftLogGlassIconBadge(
+            icon = icon,
+            tint = iconTint,
+            containerColor = iconBg,
+            badgeSize = 40.dp,
+            iconSize = 20.dp,
+            cornerRadius = 12.dp,
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -430,10 +371,10 @@ private fun SettingsActionRow(
             )
         }
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = ShiftLogIcons.ChevronRight,
             contentDescription = null,
             tint = c.inkMuted,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
 }

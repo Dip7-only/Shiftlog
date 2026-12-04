@@ -21,12 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,12 +53,14 @@ import com.example.domain.DateUtils
 import com.example.ui.components.ConfirmDangerDialog
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.KeyValueDividerRow
+import com.example.ui.components.LiquidGlassIconButton
 import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.PrimaryMintButton
 import com.example.ui.components.PrimaryPlumButton
 import com.example.ui.components.SecondaryGhostButton
 import com.example.ui.components.ShiftLogCard
 import com.example.ui.components.ShiftLogDatePickerField
+import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogTextField
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.WorkRecordRowItem
@@ -637,7 +633,7 @@ fun WorkDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = MidnightPlum, modifier = Modifier.size(16.dp))
+                            Icon(ShiftLogIcons.Plus, contentDescription = null, tint = MidnightPlum, modifier = Modifier.size(16.dp))
                             Text("Add Payment", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MidnightPlum)
                         }
                     }
@@ -677,10 +673,10 @@ fun WorkDetailSheet(
                             }
                             Row {
                                 IconButton(onClick = { onEditPayment(item, payment) }) {
-                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit payment", tint = c.lavenderText, modifier = Modifier.size(19.dp))
+                                    Icon(ShiftLogIcons.Edit, contentDescription = "Edit payment", tint = c.lavenderText, modifier = Modifier.size(18.dp))
                                 }
                                 IconButton(onClick = { paymentToDelete = payment }) {
-                                    Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete payment", tint = c.rose, modifier = Modifier.size(19.dp))
+                                    Icon(ShiftLogIcons.Delete, contentDescription = "Delete payment", tint = c.rose, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -698,14 +694,14 @@ fun WorkDetailSheet(
             ) {
                 SecondaryGhostButton(
                     text = "Delete",
-                    icon = Icons.Outlined.DeleteOutline,
+                    icon = ShiftLogIcons.Delete,
                     contentColor = c.rose,
                     onClick = { showDeleteWorkConfirm = true },
                     modifier = Modifier.weight(1f),
                 )
                 PrimaryPlumButton(
                     text = "Edit Work",
-                    icon = Icons.Outlined.Edit,
+                    icon = ShiftLogIcons.Edit,
                     onClick = { onEditWork(item) },
                     modifier = Modifier.weight(1.3f),
                 )
@@ -871,7 +867,7 @@ fun PaymentFormSheet(
                 SecondaryGhostButton("Cancel", onClick = onDismiss, modifier = Modifier.weight(1f))
                 PrimaryMintButton(
                     text = if (editingPayment != null) "Update Payment" else "Save Payment",
-                    icon = Icons.Rounded.Payments,
+                    icon = ShiftLogIcons.Payments,
                     onClick = {
                         val amt = CurrencyFormatter.parseToMinorUnits(amountInput)
                         if (amt == null || amt <= 0L) {
@@ -960,7 +956,7 @@ fun DayDetailSheet(
             if (worksOnDate.isNotEmpty()) {
                 PrimaryMintButton(
                     text = "Add Another Shift on ${DateUtils.formatShortDate(dateIso)}",
-                    icon = Icons.Rounded.Add,
+                    icon = ShiftLogIcons.Plus,
                     onClick = { onAddWorkOnDate(dateIso) },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1078,8 +1074,11 @@ private fun SheetHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onClose) {
-            Icon(Icons.Rounded.Close, contentDescription = "Close", tint = c.inkMuted)
-        }
+        LiquidGlassIconButton(
+            icon = ShiftLogIcons.Close,
+            contentDescription = "Close",
+            onClick = onClose,
+            tint = c.inkMuted,
+        )
     }
 }

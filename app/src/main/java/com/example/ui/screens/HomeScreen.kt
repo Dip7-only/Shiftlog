@@ -1,49 +1,32 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.PendingActions
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VolunteerActivism
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -59,24 +42,25 @@ import com.example.domain.FinancialSummary
 import com.example.domain.PaymentHistoryRow
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.GrossVsNetBarChart
+import com.example.ui.components.LiquidGlassIconButton
 import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.MetricTileCard
 import com.example.ui.components.PaymentRecordRowItem
 import com.example.ui.components.PrimaryMintButton
-import com.example.ui.components.SecondaryGhostButton
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShiftLogCard
+import com.example.ui.components.ShiftLogDimens
+import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogWordmark
 import com.example.ui.components.WorkRecordRowItem
+import com.example.ui.components.shiftLogScrollContentPadding
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.HeroAmountStyle
-import com.example.ui.theme.MidnightPlum
-import com.example.ui.theme.MidnightPlumElevated
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
-import com.example.ui.theme.TabularAmountStyle
+import java.util.Calendar
 
 @Composable
 fun HomeScreen(
@@ -97,75 +81,68 @@ fun HomeScreen(
 ) {
     val c = ShiftLogThemeTokens.colors
     val currentMonthName = DateUtils.formatMonthYear(DateUtils.currentYear(), DateUtils.currentMonth())
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val greetingLine = remember {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val greeting = when {
+            hour < 12 -> "Good morning"
+            hour < 17 -> "Good afternoon"
+            else -> "Good evening"
+        }
+        "$greeting • ${DateUtils.formatDisplayDate(DateUtils.todayIso())}"
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
             .testTag("home_screen"),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 12.dp,
-            bottom = 148.dp + navBottomInset,
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = shiftLogScrollContentPadding(hasFab = true),
+        verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.SectionGap),
     ) {
-        // 1. Top Brand Bar
+        // 1. Header and Greeting
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = ShiftLogDimens.TopBarMinHeight)
+                    .padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ShiftLogWordmark(showTagline = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
-                        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
-                        shadowElevation = 4.dp,
-                    ) {
-                        IconButton(
-                            onClick = onNavigateCalendar,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("home_calendar_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CalendarMonth,
-                                contentDescription = "Open Calendar",
-                                tint = c.ink,
-                                modifier = Modifier.size(21.dp),
-                            )
-                        }
-                    }
-                    Surface(
-                        shape = CircleShape,
-                        color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
-                        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
-                        shadowElevation = 4.dp,
-                    ) {
-                        IconButton(
-                            onClick = onNavigateSettings,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .testTag("home_settings_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = "Open Settings",
-                                tint = c.ink,
-                                modifier = Modifier.size(21.dp),
-                            )
-                        }
-                    }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ShiftLogWordmark(showTagline = false, logoHeight = 26.dp)
+                    Text(
+                        text = greetingLine,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = c.inkMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LiquidGlassIconButton(
+                        icon = ShiftLogIcons.Calendar,
+                        contentDescription = "Open Calendar",
+                        onClick = onNavigateCalendar,
+                        modifier = Modifier.testTag("home_calendar_button"),
+                    )
+                    LiquidGlassIconButton(
+                        icon = ShiftLogIcons.Settings,
+                        contentDescription = "Open Settings",
+                        onClick = onNavigateSettings,
+                        modifier = Modifier.testTag("home_settings_button"),
+                    )
                 }
             }
         }
 
-        // 2. Hero Midnight Plum Financial Card
+        // 2. Main Earnings Overview
         item {
             DashboardHeroPlumCard(
                 allTimeSummary = allTimeSummary,
@@ -177,18 +154,22 @@ fun HomeScreen(
             )
         }
 
-        // 3. Key Metrics 2x2 Grid (Gross, Tips, Expenses, Pending)
+        // 3. Financial Statistics (2x2 Grid)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ShiftLogDimens.ItemGap)) {
+                SectionHeader(
+                    title = "Financial Statistics",
+                    subtitle = "All-time earnings, tips, expenses & dues",
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ShiftLogDimens.ItemGap),
                 ) {
                     MetricTileCard(
                         label = "Gross Earnings",
                         value = CurrencyFormatter.format(allTimeSummary.totalGrossEarningsMinor, currency),
                         subtitle = "Work + Tips",
-                        icon = Icons.Outlined.AccountBalanceWallet,
+                        icon = ShiftLogIcons.Wallet,
                         accentColor = c.lavenderText,
                         accentContainer = c.lavenderSoft,
                         modifier = Modifier.weight(1f),
@@ -198,7 +179,7 @@ fun HomeScreen(
                         label = "Tips Received",
                         value = CurrencyFormatter.format(allTimeSummary.totalTipsMinor, currency),
                         subtitle = "${CurrencyFormatter.format(currentMonthSummary.totalTipsMinor, currency)} this mo",
-                        icon = Icons.Outlined.VolunteerActivism,
+                        icon = ShiftLogIcons.TipsSparkle,
                         accentColor = c.mintText,
                         accentContainer = c.mintSoft,
                         modifier = Modifier.weight(1f),
@@ -207,13 +188,13 @@ fun HomeScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ShiftLogDimens.ItemGap),
                 ) {
                     MetricTileCard(
                         label = "Total Expenses",
                         value = CurrencyFormatter.format(allTimeSummary.totalExpensesMinor, currency),
                         subtitle = "Travel ${CurrencyFormatter.format(allTimeSummary.totalTravelExpensesMinor, currency)}",
-                        icon = Icons.Outlined.DirectionsBus,
+                        icon = ShiftLogIcons.TravelRoute,
                         accentColor = c.lavenderText,
                         accentContainer = c.lavenderSoft,
                         modifier = Modifier.weight(1f),
@@ -223,7 +204,7 @@ fun HomeScreen(
                         label = "Pending Due",
                         value = CurrencyFormatter.format(allTimeSummary.totalPendingMinor, currency),
                         subtitle = if (allTimeSummary.totalPendingMinor > 0L) "Tap to collect" else "All settled",
-                        icon = Icons.Outlined.PendingActions,
+                        icon = ShiftLogIcons.PendingClock,
                         accentColor = if (allTimeSummary.totalPendingMinor > 0L) c.rose else c.mintText,
                         accentContainer = if (allTimeSummary.totalPendingMinor > 0L) c.roseSoft else c.mintSoft,
                         modifier = Modifier.weight(1f),
@@ -233,12 +214,12 @@ fun HomeScreen(
             }
         }
 
-        // 4. Monthly Earnings Overview Chart
+        // 4. Monthly Earnings Chart (with grouped monthly net/travel/personal strip)
         item {
             ShiftLogCard {
                 SectionHeader(
-                    title = "Earnings Overview",
-                    subtitle = "$currentMonthName • Weekly Gross vs Net",
+                    title = "Monthly Earnings Chart",
+                    subtitle = "$currentMonthName • ${currentMonthSummary.shiftsCount} ${if (currentMonthSummary.shiftsCount == 1) "job" else "jobs"} (${currentMonthSummary.workDaysCount} ${if (currentMonthSummary.workDaysCount == 1) "day" else "days"})",
                     actionLabel = "Analytics",
                     onAction = onNavigateReports,
                 )
@@ -248,25 +229,15 @@ fun HomeScreen(
                     currency = currency,
                     chartHeight = 148.dp,
                 )
-            }
-        }
-
-        // 5. This Month Summary Card (with Expense breakdown)
-        item {
-            ShiftLogCard {
-                SectionHeader(
-                    title = currentMonthName,
-                    subtitle = "${currentMonthSummary.shiftsCount} ${if (currentMonthSummary.shiftsCount == 1) "job" else "jobs"} across ${currentMonthSummary.workDaysCount} ${if (currentMonthSummary.workDaysCount == 1) "day" else "days"}",
-                    actionLabel = "Full Report",
-                    onAction = onNavigateReports,
-                )
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = c.border.copy(alpha = 0.65f))
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     CompactHighlightPill(
-                        label = "Net",
+                        label = "Month Net",
                         value = CurrencyFormatter.format(currentMonthSummary.totalNetEarningsMinor, currency),
                         bg = c.mintSoft,
                         fg = c.mintText,
@@ -290,67 +261,74 @@ fun HomeScreen(
             }
         }
 
-        // 6. Recent Work Records
+        // 5. Recent Work Records
         item {
-            SectionHeader(
-                title = "Recent Work",
-                subtitle = if (recentWorks.isNotEmpty()) "Latest logged catering jobs" else null,
-                actionLabel = if (recentWorks.isNotEmpty()) "View All" else null,
-                onAction = if (recentWorks.isNotEmpty()) onNavigateHistory else null,
-            )
-        }
-
-        item {
-            ShiftLogCard(padding = PaddingValues(0.dp)) {
-                if (recentWorks.isEmpty()) {
-                    EmptyStatePanel(
-                        title = "No work logged yet",
-                        subtitle = "Log your first catering shift to track earnings, tips, travel expenses, and pending balances.",
-                        icon = Icons.Outlined.ReceiptLong,
-                        actionLabel = "Add First Work",
-                        onAction = onAddWork,
-                    )
-                } else {
-                    recentWorks.take(5).forEachIndexed { idx, item ->
-                        WorkRecordRowItem(
-                            item = item,
-                            currency = currency,
-                            onClick = { onOpenWorkDetail(item.work.id) },
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeader(
+                    title = "Recent Work Records",
+                    subtitle = if (recentWorks.isNotEmpty()) "Latest logged catering shifts" else null,
+                    actionLabel = if (recentWorks.isNotEmpty()) "View All" else null,
+                    onAction = if (recentWorks.isNotEmpty()) onNavigateHistory else null,
+                )
+                ShiftLogCard(padding = PaddingValues(0.dp)) {
+                    if (recentWorks.isEmpty()) {
+                        EmptyStatePanel(
+                            title = "No work logged yet",
+                            subtitle = "Log your first catering shift to track earnings, tips, travel expenses, and pending balances.",
+                            icon = ShiftLogIcons.WorkRecords,
+                            actionLabel = "Add First Work",
+                            onAction = onAddWork,
                         )
-                        if (idx < recentWorks.take(5).lastIndex) {
-                            HorizontalDivider(
-                                color = c.border.copy(alpha = 0.65f),
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                    } else {
+                        val visibleWorks = recentWorks.take(5)
+                        visibleWorks.forEachIndexed { idx, item ->
+                            WorkRecordRowItem(
+                                item = item,
+                                currency = currency,
+                                onClick = { onOpenWorkDetail(item.work.id) },
                             )
+                            if (idx < visibleWorks.lastIndex) {
+                                HorizontalDivider(
+                                    color = c.border.copy(alpha = 0.65f),
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // 7. Recent Payments
-        if (recentPayments.isNotEmpty()) {
-            item {
+        // 6. Recent Payment Activity
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(
-                    title = "Recent Payments",
-                    subtitle = "Latest money collected",
+                    title = "Recent Payment Activity",
+                    subtitle = if (recentPayments.isNotEmpty()) "Latest money collected" else "Payment collections will appear here",
                     actionLabel = "Payments",
                     onAction = onNavigatePayments,
                 )
-            }
-            item {
                 ShiftLogCard(padding = PaddingValues(0.dp)) {
-                    recentPayments.take(4).forEachIndexed { idx, row ->
-                        PaymentRecordRowItem(
-                            row = row,
-                            currency = currency,
-                            onClick = { onOpenWorkDetail(row.work.id) },
+                    if (recentPayments.isEmpty()) {
+                        EmptyStatePanel(
+                            title = "No payments logged yet",
+                            subtitle = "Payments recorded on any shift appear here automatically.",
+                            icon = ShiftLogIcons.Payments,
                         )
-                        if (idx < recentPayments.take(4).lastIndex) {
-                            HorizontalDivider(
-                                color = c.border.copy(alpha = 0.65f),
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                    } else {
+                        val visiblePayments = recentPayments.take(4)
+                        visiblePayments.forEachIndexed { idx, row ->
+                            PaymentRecordRowItem(
+                                row = row,
+                                currency = currency,
+                                onClick = { onOpenWorkDetail(row.work.id) },
                             )
+                            if (idx < visiblePayments.lastIndex) {
+                                HorizontalDivider(
+                                    color = c.border.copy(alpha = 0.65f),
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -369,7 +347,7 @@ private fun DashboardHeroPlumCard(
     onOpenReports: () -> Unit,
 ) {
     LiquidGlassPlumPanel(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
         padding = PaddingValues(20.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -428,7 +406,7 @@ private fun DashboardHeroPlumCard(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = SurfaceWhite.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.10f)),
+                border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.12f)),
             ) {
                 Row(
                     modifier = Modifier
@@ -465,20 +443,20 @@ private fun DashboardHeroPlumCard(
             ) {
                 PrimaryMintButton(
                     text = "Add Work",
-                    icon = Icons.Rounded.Add,
+                    icon = ShiftLogIcons.Plus,
                     onClick = onAddWork,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("hero_add_work_button"),
                 )
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = SurfaceWhite.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.18f)),
+                    shape = RoundedCornerShape(ShiftLogDimens.ButtonCorner),
+                    color = SurfaceWhite.copy(alpha = 0.11f),
+                    border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.20f)),
                     onClick = onOpenReports,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(ShiftLogDimens.ButtonMinHeight)
                         .testTag("hero_reports_button"),
                 ) {
                     Row(
@@ -487,10 +465,10 @@ private fun DashboardHeroPlumCard(
                         modifier = Modifier.padding(horizontal = 12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Analytics,
+                            imageVector = ShiftLogIcons.Reports,
                             contentDescription = null,
                             tint = SoftLavender,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(ShiftLogDimens.IconSmall),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(

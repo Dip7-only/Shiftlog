@@ -32,19 +32,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Analytics
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -77,12 +64,16 @@ import com.example.data.local.WorkWithPayments
 import com.example.domain.DateUtils
 import com.example.ui.components.FloatingNavItem
 import com.example.ui.components.LiquidGlassBackdrop
+import com.example.ui.components.LiquidGlassBottomNavScrim
 import com.example.ui.components.LiquidGlassFab
 import com.example.ui.components.LiquidGlassFloatingNavBar
 import com.example.ui.components.LiquidGlassPillContainer
 import com.example.ui.components.ShiftLogBrandMark
+import com.example.ui.components.ShiftLogDimens
+import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogSplashOverlay
 import com.example.ui.components.ShiftLogToastBanner
+import com.example.ui.components.ShiftLogTopAppBar
 import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PaymentsScreen
@@ -110,11 +101,11 @@ private enum class MainTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    WORK_RECORDS("work_records", "Work", Icons.Rounded.ReceiptLong, Icons.Outlined.ReceiptLong),
-    CALENDAR("calendar", "Calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    REPORTS("reports", "Reports", Icons.Rounded.Analytics, Icons.Outlined.Analytics),
-    SETTINGS("settings", "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings),
+    HOME("home", "Home", ShiftLogIcons.HomeActive, ShiftLogIcons.Home),
+    WORK_RECORDS("work_records", "Work", ShiftLogIcons.WorkRecordsActive, ShiftLogIcons.WorkRecords),
+    CALENDAR("calendar", "Calendar", ShiftLogIcons.CalendarActive, ShiftLogIcons.Calendar),
+    REPORTS("reports", "Reports", ShiftLogIcons.ReportsActive, ShiftLogIcons.Reports),
+    SETTINGS("settings", "Settings", ShiftLogIcons.SettingsActive, ShiftLogIcons.Settings),
 }
 
 private enum class PendingExportType {
@@ -397,6 +388,7 @@ fun ShiftLogApp(
 
                                 MainTab.WORK_RECORDS -> WorkRecordsHub(
                                     selectedMode = workRecordsMode,
+                                    totalShiftsCount = allWorks.size,
                                     pendingCount = pendingWorks.size,
                                     onSelectMode = { workRecordsMode = it },
                                     shiftsContent = {
@@ -504,19 +496,25 @@ fun ShiftLogApp(
                         }
                     }
 
-                    // Liquid Glass FAB floating cleanly above the floating pill navigation bar
-                    if (!isWide && activeTab != MainTab.REPORTS && activeTab != MainTab.SETTINGS) {
-                        LiquidGlassFab(
-                            onClick = { openAddWork() },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .navigationBarsPadding()
-                                .padding(end = 18.dp, bottom = 92.dp),
-                        )
-                    }
-
-                    // Floating Liquid Glass Bottom Navigation Pill (accessible on all 5 screens)
+                    // Subtle bottom scrim + Floating Pill Nav Bar + Liquid Glass FAB
                     if (!isWide) {
+                        LiquidGlassBottomNavScrim(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+
+                        if (activeTab != MainTab.REPORTS && activeTab != MainTab.SETTINGS) {
+                            LiquidGlassFab(
+                                onClick = { openAddWork() },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .navigationBarsPadding()
+                                    .padding(
+                                        end = ShiftLogDimens.FabEndMargin,
+                                        bottom = ShiftLogDimens.FabBottomOffset,
+                                    ),
+                            )
+                        }
+
                         LiquidGlassFloatingNavBar(
                             items = floatingNavItems,
                             selectedIndex = activeTab.ordinal,
@@ -721,17 +719,33 @@ fun ShiftLogApp(
 @Composable
 private fun WorkRecordsHub(
     selectedMode: Int,
+    totalShiftsCount: Int,
     pendingCount: Int,
     onSelectMode: (Int) -> Unit,
     shiftsContent: @Composable () -> Unit,
     paymentsContent: @Composable () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                .padding(
+                    start = ShiftLogDimens.ScreenHorizontal,
+                    end = ShiftLogDimens.ScreenHorizontal,
+                    top = ShiftLogDimens.ScreenTop,
+                    bottom = 6.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            ShiftLogTopAppBar(
+                title = "Work Records",
+                subtitle = if (pendingCount > 0) {
+                    "$totalShiftsCount ${if (totalShiftsCount == 1) "shift" else "shifts"} • $pendingCount pending payment"
+                } else {
+                    "$totalShiftsCount ${if (totalShiftsCount == 1) "shift" else "shifts"} • All settled"
+                },
+            )
+
             LiquidGlassPillContainer(
                 modifier = Modifier.fillMaxWidth(),
                 padding = PaddingValues(4.dp),
@@ -742,7 +756,7 @@ private fun WorkRecordsHub(
                 ) {
                     WorkSegmentButton(
                         label = "Work Shifts",
-                        icon = if (selectedMode == 0) Icons.Rounded.ReceiptLong else Icons.Outlined.ReceiptLong,
+                        icon = if (selectedMode == 0) ShiftLogIcons.WorkRecordsActive else ShiftLogIcons.WorkRecords,
                         selected = selectedMode == 0,
                         onClick = { onSelectMode(0) },
                         modifier = Modifier
@@ -751,7 +765,7 @@ private fun WorkRecordsHub(
                     )
                     WorkSegmentButton(
                         label = if (pendingCount > 0) "Payments ($pendingCount)" else "Payments",
-                        icon = if (selectedMode == 1) Icons.Rounded.Payments else Icons.Outlined.Payments,
+                        icon = if (selectedMode == 1) ShiftLogIcons.PaymentsActive else ShiftLogIcons.Payments,
                         selected = selectedMode == 1,
                         onClick = { onSelectMode(1) },
                         modifier = Modifier
