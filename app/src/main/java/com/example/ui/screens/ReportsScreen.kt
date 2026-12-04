@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,6 +50,8 @@ import com.example.domain.CurrencyFormatter
 import com.example.domain.CurrencyOption
 import com.example.domain.ReportPeriodType
 import com.example.ui.components.FilterPillChip
+import com.example.ui.components.LiquidGlassPillContainer
+import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.PrimaryMintButton
 import com.example.ui.components.SecondaryGhostButton
 import com.example.ui.components.ShiftLogCard
@@ -88,16 +93,22 @@ fun ReportsScreen(
 ) {
     val c = ShiftLogThemeTokens.colors
     var focusTab by remember { mutableStateOf(AnalyticsFocusTab.ALL) }
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
             .testTag("reports_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 14.dp,
+            bottom = 128.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // 1. Title & Period Filter Bar (Daily / Weekly / Monthly / Yearly / Custom)
+        // 1. Title & Liquid Glass Period Filter Bar (Daily / Weekly / Monthly / Yearly / Custom)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column {
@@ -113,32 +124,36 @@ fun ReportsScreen(
                     )
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                LiquidGlassPillContainer(
+                    modifier = Modifier.fillMaxWidth(),
+                    padding = PaddingValues(6.dp),
                 ) {
-                    ReportPeriodType.entries.forEach { periodType ->
-                        FilterPillChip(
-                            label = periodType.label,
-                            selected = filter.periodType == periodType,
-                            onClick = { onSelectPeriodType(periodType) },
-                            modifier = Modifier.testTag("period_filter_${periodType.name.lowercase()}"),
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ReportPeriodType.entries.forEach { periodType ->
+                            FilterPillChip(
+                                label = periodType.label,
+                                selected = filter.periodType == periodType,
+                                onClick = { onSelectPeriodType(periodType) },
+                                modifier = Modifier.testTag("period_filter_${periodType.name.lowercase()}"),
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 2. Period Stepper / Custom Date Picker + Midnight Plum Hero Net Banner
+        // 2. Period Stepper / Custom Date Picker + Liquid Glass Midnight Plum Hero Net Banner
         item {
-            Surface(
+            LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(24.dp),
-                color = MidnightPlum,
-                modifier = Modifier.fillMaxWidth(),
+                padding = PaddingValues(18.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     // Period navigation header
                     Row(
                         modifier = Modifier

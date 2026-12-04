@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,12 +86,19 @@ fun WorkCalendarScreen(
     val offset = remember(monthState) { DateUtils.firstDayOfMonthMondayOffset(monthState.year, monthState.month1Based) }
     val daysInMonth = remember(monthState) { DateUtils.daysInMonth(monthState.year, monthState.month1Based) }
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
             .testTag("calendar_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 14.dp,
+            bottom = 148.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // 1. Header & Month Switcher

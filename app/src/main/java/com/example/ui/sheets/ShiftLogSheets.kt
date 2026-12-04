@@ -59,6 +59,7 @@ import com.example.domain.DateUtils
 import com.example.ui.components.ConfirmDangerDialog
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.KeyValueDividerRow
+import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.PrimaryMintButton
 import com.example.ui.components.PrimaryPlumButton
 import com.example.ui.components.SecondaryGhostButton
@@ -67,6 +68,7 @@ import com.example.ui.components.ShiftLogDatePickerField
 import com.example.ui.components.ShiftLogTextField
 import com.example.ui.components.StatusPillBadge
 import com.example.ui.components.WorkRecordRowItem
+import com.example.ui.theme.CloudWhite
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
@@ -162,8 +164,9 @@ fun WorkFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = c.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        dragHandle = { LiquidGlassSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
             modifier = Modifier
@@ -180,16 +183,13 @@ fun WorkFormSheet(
                 onClose = onDismiss,
             )
 
-            // Live Financial Preview Banner in Midnight Plum
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MidnightPlum,
-                modifier = Modifier.fillMaxWidth(),
+            // Live Financial Preview Banner in Liquid Glass Midnight Plum
+            LiquidGlassPlumPanel(
+                shape = RoundedCornerShape(22.dp),
+                padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
@@ -526,8 +526,9 @@ fun WorkDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        dragHandle = { LiquidGlassSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
             modifier = Modifier
@@ -543,13 +544,12 @@ fun WorkDetailSheet(
                 onClose = onDismiss,
             )
 
-            // Midnight Plum Summary Banner
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MidnightPlum,
-                modifier = Modifier.fillMaxWidth(),
+            // Liquid Glass Midnight Plum Summary Banner
+            LiquidGlassPlumPanel(
+                shape = RoundedCornerShape(24.dp),
+                padding = PaddingValues(18.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -798,8 +798,9 @@ fun PaymentFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        dragHandle = { LiquidGlassSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
             modifier = Modifier
@@ -916,8 +917,9 @@ fun DayDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        dragHandle = { LiquidGlassSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
             modifier = Modifier
@@ -981,8 +983,9 @@ fun RestoreBackupSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = c.background,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        dragHandle = { LiquidGlassSheetDragHandle() },
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
         Column(
             modifier = Modifier
@@ -1022,6 +1025,28 @@ fun RestoreBackupSheet(
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+@Composable
+private fun LiquidGlassSheetDragHandle() {
+    val c = ShiftLogThemeTokens.colors
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(42.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(
+                    if (c.isDark) SoftLavender.copy(alpha = 0.40f)
+                    else MidnightPlum.copy(alpha = 0.22f)
+                ),
+        )
     }
 }
 

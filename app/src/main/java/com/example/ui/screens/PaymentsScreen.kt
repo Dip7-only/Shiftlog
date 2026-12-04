@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,12 +75,19 @@ fun PaymentsScreen(
     val partialCount = remember(allWorks) { allWorks.count { it.paymentStatus == PaymentStatus.PARTIALLY_PAID } }
     val unpaidCount = remember(allWorks) { allWorks.count { it.paymentStatus == PaymentStatus.PENDING } }
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
             .testTag("payments_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 10.dp,
+            bottom = 148.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {

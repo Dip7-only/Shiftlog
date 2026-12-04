@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +59,7 @@ import com.example.domain.FinancialSummary
 import com.example.domain.PaymentHistoryRow
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.GrossVsNetBarChart
+import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.MetricTileCard
 import com.example.ui.components.PaymentRecordRowItem
 import com.example.ui.components.PrimaryMintButton
@@ -93,13 +97,19 @@ fun HomeScreen(
 ) {
     val c = ShiftLogThemeTokens.colors
     val currentMonthName = DateUtils.formatMonthYear(DateUtils.currentYear(), DateUtils.currentMonth())
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .testTag("home_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = 148.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // 1. Top Brand Bar
@@ -110,16 +120,17 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ShiftLogWordmark(showTagline = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Surface(
                         shape = CircleShape,
-                        color = c.surface,
-                        border = BorderStroke(1.dp, c.border),
+                        color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
+                        shadowElevation = 4.dp,
                     ) {
                         IconButton(
                             onClick = onNavigateCalendar,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .testTag("home_calendar_button"),
                         ) {
                             Icon(
@@ -132,13 +143,14 @@ fun HomeScreen(
                     }
                     Surface(
                         shape = CircleShape,
-                        color = c.surface,
-                        border = BorderStroke(1.dp, c.border),
+                        color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
+                        shadowElevation = 4.dp,
                     ) {
                         IconButton(
                             onClick = onNavigateSettings,
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .testTag("home_settings_button"),
                         ) {
                             Icon(
@@ -356,40 +368,11 @@ private fun DashboardHeroPlumCard(
     onAddWork: () -> Unit,
     onOpenReports: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(26.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(MidnightPlum, MidnightPlumElevated, Color(0xFF231F44)),
-                )
-            ),
+    LiquidGlassPlumPanel(
+        shape = RoundedCornerShape(26.dp),
+        padding = PaddingValues(20.dp),
     ) {
-        // Ambient Mint & Lavender architectural radial highlights
-        Canvas(modifier = Modifier.matchParentSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(SoftLavender.copy(alpha = 0.24f), Color.Transparent),
-                    center = Offset(size.width * 0.92f, size.height * 0.14f),
-                    radius = size.width * 0.55f,
-                ),
-                center = Offset(size.width * 0.92f, size.height * 0.14f),
-                radius = size.width * 0.55f,
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(FreshMint.copy(alpha = 0.18f), Color.Transparent),
-                    center = Offset(size.width * 0.10f, size.height * 0.90f),
-                    radius = size.width * 0.50f,
-                ),
-                center = Offset(size.width * 0.10f, size.height * 0.90f),
-                radius = size.width * 0.50f,
-            )
-        }
-
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

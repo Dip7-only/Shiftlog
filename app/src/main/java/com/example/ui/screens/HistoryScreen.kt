@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +48,7 @@ import com.example.domain.HistorySortOrder
 import com.example.domain.PaymentStatus
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.FilterPillChip
+import com.example.ui.components.LiquidGlassPlumPanel
 import com.example.ui.components.ShiftLogCard
 import com.example.ui.components.ShiftLogDatePickerField
 import com.example.ui.components.WorkRecordRowItem
@@ -77,12 +81,19 @@ fun HistoryScreen(
         filter.toDateIso.isNotBlank() ||
         filter.statusFilter != null
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
             .testTag("history_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 108.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 10.dp,
+            bottom = 148.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -211,17 +222,14 @@ fun HistoryScreen(
             }
         }
 
-        // Midnight Plum Filtered Totals Strip
+        // Liquid Glass Midnight Plum Filtered Totals Strip
         item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MidnightPlum,
-                modifier = Modifier.fillMaxWidth(),
+            LiquidGlassPlumPanel(
+                shape = RoundedCornerShape(22.dp),
+                padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     HistorySummaryCell(

@@ -4,53 +4,58 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +75,11 @@ import com.example.data.export.ReportShareHelper
 import com.example.data.local.PaymentRecordEntity
 import com.example.data.local.WorkWithPayments
 import com.example.domain.DateUtils
+import com.example.ui.components.FloatingNavItem
+import com.example.ui.components.LiquidGlassBackdrop
+import com.example.ui.components.LiquidGlassFab
+import com.example.ui.components.LiquidGlassFloatingNavBar
+import com.example.ui.components.LiquidGlassPillContainer
 import com.example.ui.components.ShiftLogBrandMark
 import com.example.ui.components.ShiftLogSplashOverlay
 import com.example.ui.components.ShiftLogToastBanner
@@ -87,7 +97,6 @@ import com.example.ui.sheets.WorkFormSheet
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.viewmodel.ShiftLogViewModel
 import kotlinx.coroutines.Dispatchers
@@ -101,11 +110,11 @@ private enum class MainTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    HOME("dashboard", "Home", Icons.Rounded.Dashboard, Icons.Outlined.Dashboard),
+    HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+    WORK_RECORDS("work_records", "Work", Icons.Rounded.ReceiptLong, Icons.Outlined.ReceiptLong),
     CALENDAR("calendar", "Calendar", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
-    PAYMENTS("payments", "Payments", Icons.Rounded.Payments, Icons.Outlined.Payments),
-    HISTORY("history", "History", Icons.Rounded.History, Icons.Outlined.History),
     REPORTS("reports", "Reports", Icons.Rounded.Analytics, Icons.Outlined.Analytics),
+    SETTINGS("settings", "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings),
 }
 
 private enum class PendingExportType {
@@ -119,7 +128,6 @@ private enum class PendingExportType {
 fun ShiftLogApp(
     viewModel: ShiftLogViewModel,
 ) {
-    val c = ShiftLogThemeTokens.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -140,7 +148,7 @@ fun ShiftLogApp(
     val restorePreview by viewModel.pendingRestorePreview.collectAsStateWithLifecycle()
 
     var activeTab by remember { mutableStateOf(MainTab.HOME) }
-    var showSettings by remember { mutableStateOf(false) }
+    var workRecordsMode by remember { mutableIntStateOf(0) } // 0 = Shifts History, 1 = Payments
 
     // Sheet states
     var showWorkForm by remember { mutableStateOf(false) }
@@ -169,13 +177,9 @@ fun ShiftLogApp(
         }
     }
 
-    // Back handling for Settings and non-Home tabs
-    BackHandler(enabled = showSettings || activeTab != MainTab.HOME) {
-        if (showSettings) {
-            showSettings = false
-        } else {
-            activeTab = MainTab.HOME
-        }
+    // Back handling returns non-Home tabs to Home
+    BackHandler(enabled = activeTab != MainTab.HOME) {
+        activeTab = MainTab.HOME
     }
 
     // --- SAF Document Export & Import Launchers ---
@@ -288,15 +292,29 @@ fun ShiftLogApp(
         showWorkForm = true
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(c.background)) {
+    val floatingNavItems = remember {
+        MainTab.entries.map { tab ->
+            FloatingNavItem(
+                routeId = tab.routeId,
+                label = tab.label,
+                selectedIcon = tab.selectedIcon,
+                unselectedIcon = tab.unselectedIcon,
+            )
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Performant Liquid Glass ambient backdrop behind all translucent cards & floating nav
+        LiquidGlassBackdrop()
+
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWide = maxWidth >= 600.dp
 
             Row(modifier = Modifier.fillMaxSize()) {
-                // Adaptive Navigation Rail on Medium/Expanded screens
-                if (isWide && !showSettings) {
+                // Adaptive Navigation Rail on Medium/Expanded screens (tablets & foldables)
+                if (isWide) {
                     NavigationRail(
-                        containerColor = MidnightPlum,
+                        containerColor = MidnightPlum.copy(alpha = 0.94f),
                         header = {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -304,15 +322,7 @@ fun ShiftLogApp(
                             ) {
                                 ShiftLogBrandMark(size = 40.dp)
                                 Spacer(modifier = Modifier.height(14.dp))
-                                FloatingActionButton(
-                                    onClick = { openAddWork() },
-                                    containerColor = FreshMint,
-                                    contentColor = MidnightPlum,
-                                    shape = RoundedCornerShape(16.dp),
-                                    elevation = FloatingActionButtonDefaults.elevation(0.dp),
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Add work")
-                                }
+                                LiquidGlassFab(onClick = { openAddWork() })
                             }
                         },
                         modifier = Modifier
@@ -335,55 +345,135 @@ fun ShiftLogApp(
                                     selectedIconColor = MidnightPlum,
                                     selectedTextColor = FreshMint,
                                     indicatorColor = FreshMint,
-                                    unselectedIconColor = SurfaceWhite.copy(alpha = 0.65f),
-                                    unselectedTextColor = SurfaceWhite.copy(alpha = 0.65f),
+                                    unselectedIconColor = SurfaceWhite.copy(alpha = 0.68f),
+                                    unselectedTextColor = SurfaceWhite.copy(alpha = 0.68f),
                                 ),
                             )
                         }
                     }
                 }
 
-                Scaffold(
-                    containerColor = c.background,
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                    floatingActionButton = {
-                        if (!isWide && !showSettings && activeTab != MainTab.REPORTS) {
-                            FloatingActionButton(
-                                onClick = { openAddWork() },
-                                containerColor = FreshMint,
-                                contentColor = MidnightPlum,
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier.testTag("main_add_fab"),
-                            ) {
-                                Icon(Icons.Rounded.Add, contentDescription = "Add new work")
-                            }
-                        }
-                    },
-                    bottomBar = {
-                        if (!isWide && !showSettings) {
-                            MidnightPlumBottomBar(
-                                activeTab = activeTab,
-                                onSelectTab = { activeTab = it },
-                            )
-                        }
-                    },
-                ) { innerPadding ->
+                // Main Content Area with status bar inset; bottom scrolls behind Floating Pill Bar
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .statusBarsPadding(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
-                        contentAlignment = Alignment.TopCenter,
+                            .widthIn(max = 760.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .widthIn(max = 760.dp),
-                        ) {
-                            if (showSettings) {
-                                SettingsScreen(
+                        Crossfade(
+                            targetState = activeTab,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "main_tab_crossfade",
+                        ) { tab ->
+                            when (tab) {
+                                MainTab.HOME -> HomeScreen(
+                                    allTimeSummary = allTimeSummary,
+                                    todaySummary = todaySummary,
+                                    currentMonthSummary = currentMonthSummary,
+                                    currentMonthWeeklyBuckets = currentMonthWeeklyBuckets,
+                                    recentWorks = allWorks,
+                                    recentPayments = allPaymentRows,
+                                    currency = preferences.currency,
+                                    onAddWork = { openAddWork() },
+                                    onOpenWorkDetail = { selectedWorkDetailId = it },
+                                    onNavigatePayments = {
+                                        workRecordsMode = 1
+                                        activeTab = MainTab.WORK_RECORDS
+                                    },
+                                    onNavigateHistory = {
+                                        workRecordsMode = 0
+                                        activeTab = MainTab.WORK_RECORDS
+                                    },
+                                    onNavigateReports = { activeTab = MainTab.REPORTS },
+                                    onNavigateCalendar = { activeTab = MainTab.CALENDAR },
+                                    onNavigateSettings = { activeTab = MainTab.SETTINGS },
+                                )
+
+                                MainTab.WORK_RECORDS -> WorkRecordsHub(
+                                    selectedMode = workRecordsMode,
+                                    pendingCount = pendingWorks.size,
+                                    onSelectMode = { workRecordsMode = it },
+                                    shiftsContent = {
+                                        HistoryScreen(
+                                            filter = historyFilter,
+                                            works = filteredHistoryWorks,
+                                            currency = preferences.currency,
+                                            onQueryChange = viewModel::updateHistoryQuery,
+                                            onFromDateChange = viewModel::updateHistoryFromDate,
+                                            onToDateChange = viewModel::updateHistoryToDate,
+                                            onStatusChange = viewModel::updateHistoryStatus,
+                                            onSortChange = viewModel::updateHistorySort,
+                                            onClearFilters = viewModel::clearHistoryFilters,
+                                            onOpenWorkDetail = { selectedWorkDetailId = it },
+                                            onAddWork = { openAddWork() },
+                                        )
+                                    },
+                                    paymentsContent = {
+                                        PaymentsScreen(
+                                            allTimeSummary = allTimeSummary,
+                                            allWorks = allWorks,
+                                            pendingWorks = pendingWorks,
+                                            paymentRows = allPaymentRows,
+                                            currency = preferences.currency,
+                                            onQuickAddPayment = { workId ->
+                                                allWorks.firstOrNull { it.work.id == workId }?.let { w ->
+                                                    editingPayment = null
+                                                    paymentFormWork = w
+                                                }
+                                            },
+                                            onOpenWorkDetail = { selectedWorkDetailId = it },
+                                        )
+                                    },
+                                )
+
+                                MainTab.CALENDAR -> WorkCalendarScreen(
+                                    monthState = calendarMonth,
+                                    allWorks = allWorks,
+                                    currency = preferences.currency,
+                                    onShiftMonth = viewModel::shiftCalendarMonth,
+                                    onDayClick = { selectedDayIso = it },
+                                    onAddWorkOnDate = { openAddWork(it) },
+                                    onOpenWorkDetail = { selectedWorkDetailId = it },
+                                )
+
+                                MainTab.REPORTS -> ReportsScreen(
+                                    filter = analyticsFilter,
+                                    report = advancedReport,
+                                    currency = preferences.currency,
+                                    onSelectPeriodType = viewModel::setAnalyticsPeriodType,
+                                    onStepPeriod = viewModel::stepAnalyticsPeriod,
+                                    onSelectDailyDate = viewModel::setAnalyticsDailyDate,
+                                    onSelectCustomStart = viewModel::setAnalyticsCustomStart,
+                                    onSelectCustomEnd = viewModel::setAnalyticsCustomEnd,
+                                    onShiftCompareMonthA = viewModel::shiftCompareMonthA,
+                                    onShiftCompareMonthB = viewModel::shiftCompareMonthB,
+                                    onExportPdf = {
+                                        launchExport(
+                                            PendingExportType.ANALYTICS_REPORT_PDF,
+                                            "SHIFTLOG_${advancedReport.periodType.label}_${DateUtils.exportFileTimestamp()}.pdf",
+                                        )
+                                    },
+                                    onExportCsv = {
+                                        launchExport(
+                                            PendingExportType.ANALYTICS_REPORT_CSV,
+                                            "SHIFTLOG_${advancedReport.periodType.label}_${DateUtils.exportFileTimestamp()}.csv",
+                                        )
+                                    },
+                                    onSharePdf = ::shareAnalyticsPdf,
+                                    onShareCsv = ::shareAnalyticsCsv,
+                                    onOpenWorkDetail = { selectedWorkDetailId = it },
+                                )
+
+                                MainTab.SETTINGS -> SettingsScreen(
                                     preferences = preferences,
                                     totalWorksCount = allWorks.size,
-                                    onBack = { showSettings = false },
+                                    onBack = { activeTab = MainTab.HOME },
                                     onThemeChange = viewModel::setThemeMode,
                                     onCurrencyChange = viewModel::setCurrency,
                                     onExportJsonBackup = {
@@ -410,94 +500,31 @@ fun ShiftLogApp(
                                     onUndoRestore = viewModel::undoLastRestore,
                                     onDeleteAllData = viewModel::deleteAllData,
                                 )
-                            } else {
-                                when (activeTab) {
-                                    MainTab.HOME -> HomeScreen(
-                                        allTimeSummary = allTimeSummary,
-                                        todaySummary = todaySummary,
-                                        currentMonthSummary = currentMonthSummary,
-                                        currentMonthWeeklyBuckets = currentMonthWeeklyBuckets,
-                                        recentWorks = allWorks,
-                                        recentPayments = allPaymentRows,
-                                        currency = preferences.currency,
-                                        onAddWork = { openAddWork() },
-                                        onOpenWorkDetail = { selectedWorkDetailId = it },
-                                        onNavigatePayments = { activeTab = MainTab.PAYMENTS },
-                                        onNavigateHistory = { activeTab = MainTab.HISTORY },
-                                        onNavigateReports = { activeTab = MainTab.REPORTS },
-                                        onNavigateCalendar = { activeTab = MainTab.CALENDAR },
-                                        onNavigateSettings = { showSettings = true },
-                                    )
-
-                                    MainTab.CALENDAR -> WorkCalendarScreen(
-                                        monthState = calendarMonth,
-                                        allWorks = allWorks,
-                                        currency = preferences.currency,
-                                        onShiftMonth = viewModel::shiftCalendarMonth,
-                                        onDayClick = { selectedDayIso = it },
-                                        onAddWorkOnDate = { openAddWork(it) },
-                                        onOpenWorkDetail = { selectedWorkDetailId = it },
-                                    )
-
-                                    MainTab.PAYMENTS -> PaymentsScreen(
-                                        allTimeSummary = allTimeSummary,
-                                        allWorks = allWorks,
-                                        pendingWorks = pendingWorks,
-                                        paymentRows = allPaymentRows,
-                                        currency = preferences.currency,
-                                        onQuickAddPayment = { workId ->
-                                            allWorks.firstOrNull { it.work.id == workId }?.let { w ->
-                                                editingPayment = null
-                                                paymentFormWork = w
-                                            }
-                                        },
-                                        onOpenWorkDetail = { selectedWorkDetailId = it },
-                                    )
-
-                                    MainTab.HISTORY -> HistoryScreen(
-                                        filter = historyFilter,
-                                        works = filteredHistoryWorks,
-                                        currency = preferences.currency,
-                                        onQueryChange = viewModel::updateHistoryQuery,
-                                        onFromDateChange = viewModel::updateHistoryFromDate,
-                                        onToDateChange = viewModel::updateHistoryToDate,
-                                        onStatusChange = viewModel::updateHistoryStatus,
-                                        onSortChange = viewModel::updateHistorySort,
-                                        onClearFilters = viewModel::clearHistoryFilters,
-                                        onOpenWorkDetail = { selectedWorkDetailId = it },
-                                        onAddWork = { openAddWork() },
-                                    )
-
-                                    MainTab.REPORTS -> ReportsScreen(
-                                        filter = analyticsFilter,
-                                        report = advancedReport,
-                                        currency = preferences.currency,
-                                        onSelectPeriodType = viewModel::setAnalyticsPeriodType,
-                                        onStepPeriod = viewModel::stepAnalyticsPeriod,
-                                        onSelectDailyDate = viewModel::setAnalyticsDailyDate,
-                                        onSelectCustomStart = viewModel::setAnalyticsCustomStart,
-                                        onSelectCustomEnd = viewModel::setAnalyticsCustomEnd,
-                                        onShiftCompareMonthA = viewModel::shiftCompareMonthA,
-                                        onShiftCompareMonthB = viewModel::shiftCompareMonthB,
-                                        onExportPdf = {
-                                            launchExport(
-                                                PendingExportType.ANALYTICS_REPORT_PDF,
-                                                "SHIFTLOG_${advancedReport.periodType.label}_${DateUtils.exportFileTimestamp()}.pdf",
-                                            )
-                                        },
-                                        onExportCsv = {
-                                            launchExport(
-                                                PendingExportType.ANALYTICS_REPORT_CSV,
-                                                "SHIFTLOG_${advancedReport.periodType.label}_${DateUtils.exportFileTimestamp()}.csv",
-                                            )
-                                        },
-                                        onSharePdf = ::shareAnalyticsPdf,
-                                        onShareCsv = ::shareAnalyticsCsv,
-                                        onOpenWorkDetail = { selectedWorkDetailId = it },
-                                    )
-                                }
                             }
                         }
+                    }
+
+                    // Liquid Glass FAB floating cleanly above the floating pill navigation bar
+                    if (!isWide && activeTab != MainTab.REPORTS && activeTab != MainTab.SETTINGS) {
+                        LiquidGlassFab(
+                            onClick = { openAddWork() },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .navigationBarsPadding()
+                                .padding(end = 18.dp, bottom = 92.dp),
+                        )
+                    }
+
+                    // Floating Liquid Glass Bottom Navigation Pill (accessible on all 5 screens)
+                    if (!isWide) {
+                        LiquidGlassFloatingNavBar(
+                            items = floatingNavItems,
+                            selectedIndex = activeTab.ordinal,
+                            onSelect = { idx ->
+                                activeTab = MainTab.entries[idx]
+                            },
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
                     }
                 }
             }
@@ -681,66 +708,138 @@ fun ShiftLogApp(
                 .padding(top = 12.dp, start = 20.dp, end = 20.dp),
         )
 
-        // Branded v4.0.0 Splash Overlay
+        // Branded Splash Overlay
         ShiftLogSplashOverlay(visible = showSplash)
     }
 }
 
+/**
+ * Unified Work Records Hub for Tab 2 ("Work") featuring a translucent Liquid Glass
+ * segmented switcher between Work Shifts (History) and Payments tracking so all
+ * existing workflows remain 1-tap accessible inside the 5-tab Floating Navigation Bar.
+ */
 @Composable
-private fun MidnightPlumBottomBar(
-    activeTab: MainTab,
-    onSelectTab: (MainTab) -> Unit,
+private fun WorkRecordsHub(
+    selectedMode: Int,
+    pendingCount: Int,
+    onSelectMode: (Int) -> Unit,
+    shiftsContent: @Composable () -> Unit,
+    paymentsContent: @Composable () -> Unit,
 ) {
-    Surface(
-        color = MidnightPlum,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        border = BorderStroke(1.dp, SoftLavender.copy(alpha = 0.16f)),
-        shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
+    Column(modifier = Modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
         ) {
-            MainTab.entries.forEach { tab ->
-                val selected = activeTab == tab
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable { onSelectTab(tab) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("nav_${tab.routeId}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+            LiquidGlassPillContainer(
+                modifier = Modifier.fillMaxWidth(),
+                padding = PaddingValues(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box(
+                    WorkSegmentButton(
+                        label = "Work Shifts",
+                        icon = if (selectedMode == 0) Icons.Rounded.ReceiptLong else Icons.Outlined.ReceiptLong,
+                        selected = selectedMode == 0,
+                        onClick = { onSelectMode(0) },
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (selected) FreshMint else Color.Transparent)
-                            .padding(horizontal = 14.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = tab.label,
-                            tint = if (selected) MidnightPlum else SurfaceWhite.copy(alpha = 0.65f),
-                            modifier = Modifier.size(21.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        ),
-                        color = if (selected) FreshMint else SurfaceWhite.copy(alpha = 0.65f),
+                            .weight(1f)
+                            .testTag("work_segment_shifts"),
+                    )
+                    WorkSegmentButton(
+                        label = if (pendingCount > 0) "Payments ($pendingCount)" else "Payments",
+                        icon = if (selectedMode == 1) Icons.Rounded.Payments else Icons.Outlined.Payments,
+                        selected = selectedMode == 1,
+                        onClick = { onSelectMode(1) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("work_segment_payments"),
                     )
                 }
             }
         }
+
+        Crossfade(
+            targetState = selectedMode,
+            animationSpec = tween(durationMillis = 200),
+            modifier = Modifier.weight(1f),
+            label = "work_records_mode",
+        ) { mode ->
+            if (mode == 0) {
+                shiftsContent()
+            } else {
+                paymentsContent()
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkSegmentButton(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = ShiftLogThemeTokens.colors
+    val bg by animateColorAsState(
+        targetValue = when {
+            selected && c.isDark -> FreshMint
+            selected -> MidnightPlum
+            else -> Color.Transparent
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "segment_bg",
+    )
+    val fg by animateColorAsState(
+        targetValue = when {
+            selected && c.isDark -> MidnightPlum
+            selected -> FreshMint
+            else -> c.inkSecondary
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "segment_fg",
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(bg)
+            .then(
+                if (selected && !c.isDark) {
+                    Modifier.border(1.dp, FreshMint.copy(alpha = 0.40f), CircleShape)
+                } else {
+                    Modifier
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = FreshMint),
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = fg,
+        )
     }
 }

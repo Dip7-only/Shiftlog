@@ -11,7 +11,13 @@ import androidx.compose.ui.graphics.Color
 // Card / Surface: Pure White (#FFFFFF)
 // =========================================================================
 
-// Core Brand Tokens
+// Official SHIFTLOG Brand Identity Colours (used exclusively for brand logo, splash & icon chrome)
+val BrandDeepNavy = Color(0xFF071426)
+val BrandDeepNavyElevated = Color(0xFF0C203B)
+val BrandSpotifyGreen = Color(0xFF1DB954)
+val BrandEmeraldGreen = Color(0xFF00D084)
+
+// Core App Theme Tokens
 val MidnightPlum = Color(0xFF17152B)
 val MidnightPlumElevated = Color(0xFF211E3B)
 val MidnightPlumSoft = Color(0xFF2C284D)

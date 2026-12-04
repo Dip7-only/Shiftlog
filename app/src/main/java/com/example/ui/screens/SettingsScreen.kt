@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,6 +63,11 @@ import com.example.ui.components.FilterPillChip
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShiftLogBrandMark
 import com.example.ui.components.ShiftLogCard
+import com.example.ui.components.ShiftLogWordmark
+import com.example.ui.theme.BrandDeepNavy
+import com.example.ui.theme.BrandDeepNavyElevated
+import com.example.ui.theme.BrandEmeraldGreen
+import com.example.ui.theme.BrandSpotifyGreen
 import com.example.ui.theme.FreshMint
 import com.example.ui.theme.MidnightPlum
 import com.example.ui.theme.MidnightPlumElevated
@@ -84,39 +92,49 @@ fun SettingsScreen(
     val c = ShiftLogThemeTokens.colors
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.background)
+            .background(Color.Transparent)
             .testTag("settings_screen"),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = 128.dp + navBottomInset,
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Top bar
         item {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = c.surface,
-                    border = BorderStroke(1.dp, c.border),
+                    color = if (c.isDark) MidnightPlumElevated.copy(alpha = 0.80f) else SurfaceWhite.copy(alpha = 0.82f),
+                    border = BorderStroke(1.dp, if (c.isDark) SurfaceWhite.copy(alpha = 0.16f) else SurfaceWhite.copy(alpha = 0.95f)),
+                    shadowElevation = 4.dp,
                 ) {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("settings_back_button"),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("settings_back_button"),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = "Back to Home",
                             tint = c.ink,
                         )
                     }
                 }
                 Column {
                     Text(
-                        text = "Settings",
+                        text = "Profile & Settings",
                         style = MaterialTheme.typography.headlineMedium,
                         color = c.ink,
                     )
@@ -129,47 +147,44 @@ fun SettingsScreen(
             }
         }
 
-        // Midnight Plum v4.0.0 Identity Banner
+        // SHIFTLOG Brand Identity Banner (Deep Navy + Spotify/Emerald Green)
         item {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = MidnightPlum,
+                color = BrandDeepNavy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
-                        .background(Brush.horizontalGradient(listOf(MidnightPlum, MidnightPlumElevated)))
+                        .background(Brush.horizontalGradient(listOf(BrandDeepNavy, BrandDeepNavyElevated)))
                         .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     ShiftLogBrandMark(size = 52.dp)
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "SHIFT",
-                                style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.8.sp),
-                                color = SurfaceWhite,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ShiftLogWordmark(
+                                onDarkSurface = true,
+                                logoHeight = 20.dp,
                             )
-                            Text(
-                                text = "LOG",
-                                style = MaterialTheme.typography.titleLarge.copy(letterSpacing = 0.8.sp),
-                                color = FreshMint,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Surface(
                                 shape = CircleShape,
-                                color = SurfaceWhite.copy(alpha = 0.12f),
+                                color = BrandSpotifyGreen.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, BrandEmeraldGreen.copy(alpha = 0.35f)),
                             ) {
                                 Text(
                                     text = "v4.0.0",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = SoftLavender,
+                                    color = BrandEmeraldGreen,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(5.dp))
                         Text(
                             text = "100% offline ledger • $totalWorksCount saved ${if (totalWorksCount == 1) "record" else "records"}",
                             style = MaterialTheme.typography.bodySmall,
