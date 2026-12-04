@@ -159,8 +159,8 @@ fun PaymentsScreen(
                                         onClick = { onQuickAddPayment(item.work.id) },
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = FreshMint,
-                                            contentColor = MidnightPlum,
+                                            containerColor = c.mint,
+                                            contentColor = c.obsidianVoid,
                                         ),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                                         modifier = Modifier.testTag("quick_pay_${item.work.id}"),

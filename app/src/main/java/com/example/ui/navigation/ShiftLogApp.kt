@@ -61,13 +61,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.export.ReportShareHelper
 import com.example.data.local.PaymentRecordEntity
 import com.example.data.local.WorkWithPayments
+import com.example.data.preferences.DoomsdayRealm
 import com.example.domain.DateUtils
 import com.example.ui.components.FloatingNavItem
+import com.example.ui.components.KirbyKrackleInteractiveHost
 import com.example.ui.components.LiquidGlassBackdrop
 import com.example.ui.components.LiquidGlassBottomNavScrim
 import com.example.ui.components.LiquidGlassFab
 import com.example.ui.components.LiquidGlassFloatingNavBar
 import com.example.ui.components.LiquidGlassPillContainer
+import com.example.ui.components.LocalKirbyKrackleController
 import com.example.ui.components.ShiftLogBrandMark
 import com.example.ui.components.ShiftLogDimens
 import com.example.ui.components.ShiftLogIcons
@@ -85,8 +88,7 @@ import com.example.ui.sheets.PaymentFormSheet
 import com.example.ui.sheets.RestoreBackupSheet
 import com.example.ui.sheets.WorkDetailSheet
 import com.example.ui.sheets.WorkFormSheet
-import com.example.ui.theme.FreshMint
-import com.example.ui.theme.MidnightPlum
+import com.example.ui.theme.ObsidianVoid
 import com.example.ui.theme.ShiftLogThemeTokens
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.viewmodel.ShiftLogViewModel
@@ -119,6 +121,17 @@ private enum class PendingExportType {
 fun ShiftLogApp(
     viewModel: ShiftLogViewModel,
 ) {
+    KirbyKrackleInteractiveHost {
+        ShiftLogAppContent(viewModel = viewModel)
+    }
+}
+
+@Composable
+private fun ShiftLogAppContent(
+    viewModel: ShiftLogViewModel,
+) {
+    val c = ShiftLogThemeTokens.colors
+    val krackleController = LocalKirbyKrackleController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -153,7 +166,7 @@ fun ShiftLogApp(
     // Splash & Toast state
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        delay(850)
+        delay(950)
         showSplash = false
     }
 
@@ -283,6 +296,13 @@ fun ShiftLogApp(
         showWorkForm = true
     }
 
+    fun cycleDoomsdayRealm() {
+        val entries = DoomsdayRealm.entries
+        val next = entries[(preferences.doomsdayRealm.ordinal + 1) % entries.size]
+        viewModel.setDoomsdayRealm(next)
+        krackleController?.triggerCenterSurge()
+    }
+
     val floatingNavItems = remember {
         MainTab.entries.map { tab ->
             FloatingNavItem(
@@ -295,7 +315,7 @@ fun ShiftLogApp(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Performant Liquid Glass ambient backdrop behind all translucent cards & floating nav
+        // Performant Doomsday Cinematic Liquid Glass ambient backdrop
         LiquidGlassBackdrop()
 
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -305,7 +325,7 @@ fun ShiftLogApp(
                 // Adaptive Navigation Rail on Medium/Expanded screens (tablets & foldables)
                 if (isWide) {
                     NavigationRail(
-                        containerColor = MidnightPlum.copy(alpha = 0.94f),
+                        containerColor = c.plumHero.copy(alpha = 0.94f),
                         header = {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -333,9 +353,9 @@ fun ShiftLogApp(
                                 },
                                 label = { Text(tab.label, fontSize = 11.sp) },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MidnightPlum,
-                                    selectedTextColor = FreshMint,
-                                    indicatorColor = FreshMint,
+                                    selectedIconColor = ObsidianVoid,
+                                    selectedTextColor = c.mint,
+                                    indicatorColor = c.mint,
                                     unselectedIconColor = SurfaceWhite.copy(alpha = 0.68f),
                                     unselectedTextColor = SurfaceWhite.copy(alpha = 0.68f),
                                 ),
@@ -371,6 +391,8 @@ fun ShiftLogApp(
                                     recentWorks = allWorks,
                                     recentPayments = allPaymentRows,
                                     currency = preferences.currency,
+                                    activeRealm = preferences.doomsdayRealm,
+                                    onCycleRealm = ::cycleDoomsdayRealm,
                                     onAddWork = { openAddWork() },
                                     onOpenWorkDetail = { selectedWorkDetailId = it },
                                     onNavigatePayments = {
@@ -467,6 +489,11 @@ fun ShiftLogApp(
                                     totalWorksCount = allWorks.size,
                                     onBack = { activeTab = MainTab.HOME },
                                     onThemeChange = viewModel::setThemeMode,
+                                    onRealmChange = { realm ->
+                                        viewModel.setDoomsdayRealm(realm)
+                                        krackleController?.triggerCenterSurge()
+                                    },
+                                    onKrackleIntensityChange = viewModel::setKrackleIntensity,
                                     onCurrencyChange = viewModel::setCurrency,
                                     onExportJsonBackup = {
                                         launchExport(
@@ -496,7 +523,7 @@ fun ShiftLogApp(
                         }
                     }
 
-                    // Subtle bottom scrim + Floating Pill Nav Bar + Liquid Glass FAB
+                    // Subtle bottom scrim + Floating Pill Nav Bar + Liquid Glass Kirby Krackle FAB
                     if (!isWide) {
                         LiquidGlassBottomNavScrim(
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -509,8 +536,8 @@ fun ShiftLogApp(
                                     .align(Alignment.BottomEnd)
                                     .navigationBarsPadding()
                                     .padding(
-                                        end = ShiftLogDimens.FabEndMargin,
-                                        bottom = ShiftLogDimens.FabBottomOffset,
+                                        end = ShiftLogDimens.FabEndMargin - 6.dp,
+                                        bottom = ShiftLogDimens.FabBottomOffset - 6.dp,
                                     ),
                             )
                         }
@@ -559,6 +586,7 @@ fun ShiftLogApp(
                         onSuccess = {
                             showWorkForm = false
                             editingWork = null
+                            krackleController?.triggerCenterSurge()
                         },
                         onError = onErr,
                     )
@@ -583,6 +611,7 @@ fun ShiftLogApp(
                         onSuccess = {
                             showWorkForm = false
                             editingWork = null
+                            krackleController?.triggerCenterSurge()
                         },
                         onError = onErr,
                     )
@@ -644,6 +673,7 @@ fun ShiftLogApp(
                             onSuccess = {
                                 paymentFormWork = null
                                 editingPayment = null
+                                krackleController?.triggerCenterSurge()
                             },
                             onError = onErr,
                         )
@@ -658,6 +688,7 @@ fun ShiftLogApp(
                             onSuccess = {
                                 paymentFormWork = null
                                 editingPayment = null
+                                krackleController?.triggerCenterSurge()
                             },
                             onError = onErr,
                         )
@@ -706,15 +737,14 @@ fun ShiftLogApp(
                 .padding(top = 12.dp, start = 20.dp, end = 20.dp),
         )
 
-        // Branded Splash Overlay
+        // Cinematic Doomsday Splash Overlay
         ShiftLogSplashOverlay(visible = showSplash)
     }
 }
 
 /**
  * Unified Work Records Hub for Tab 2 ("Work") featuring a translucent Liquid Glass
- * segmented switcher between Work Shifts (History) and Payments tracking so all
- * existing workflows remain 1-tap accessible inside the 5-tab Floating Navigation Bar.
+ * segmented switcher between Work Shifts (History) and Payments tracking.
  */
 @Composable
 private fun WorkRecordsHub(
@@ -802,8 +832,8 @@ private fun WorkSegmentButton(
     val c = ShiftLogThemeTokens.colors
     val bg by animateColorAsState(
         targetValue = when {
-            selected && c.isDark -> FreshMint
-            selected -> MidnightPlum
+            selected && c.isDark -> c.mint
+            selected -> c.plumHero
             else -> Color.Transparent
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -811,8 +841,8 @@ private fun WorkSegmentButton(
     )
     val fg by animateColorAsState(
         targetValue = when {
-            selected && c.isDark -> MidnightPlum
-            selected -> FreshMint
+            selected && c.isDark -> ObsidianVoid
+            selected -> c.mint
             else -> c.inkSecondary
         },
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -826,15 +856,19 @@ private fun WorkSegmentButton(
             .clip(CircleShape)
             .background(bg)
             .then(
-                if (selected && !c.isDark) {
-                    Modifier.border(1.dp, FreshMint.copy(alpha = 0.40f), CircleShape)
+                if (selected) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = if (c.isDark) SurfaceWhite.copy(alpha = 0.42f) else c.mint.copy(alpha = 0.45f),
+                        shape = CircleShape,
+                    )
                 } else {
                     Modifier
                 }
             )
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = FreshMint),
+                indication = ripple(color = c.mint),
                 onClick = onClick,
             )
             .padding(horizontal = 12.dp, vertical = 8.dp),

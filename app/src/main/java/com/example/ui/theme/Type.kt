@@ -8,6 +8,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+/**
+ * SHIFTLOG — DOOMSDAY CINEMATIC EDITION Typography System
+ *
+ * - Cinzel: Theatrical carved-serif authority for Splash, Realm titles, and Hero display labels
+ * - Rajdhani: Sharp futuristic tactical display for Screen Titles & Section Headers
+ * - Outfit / DM Sans: High-legibility precision body & form UI
+ * - IBM Plex Mono: Tabular-numeral financial figures that never jitter
+ */
+val CinzelFontFamily = FontFamily(
+    Font(R.font.cinzel, FontWeight.Normal),
+    Font(R.font.cinzel, FontWeight.Medium),
+    Font(R.font.cinzel, FontWeight.SemiBold),
+    Font(R.font.cinzel, FontWeight.Bold),
+)
+
+val RajdhaniFontFamily = FontFamily(
+    Font(R.font.rajdhani, FontWeight.Normal),
+    Font(R.font.rajdhani, FontWeight.Medium),
+    Font(R.font.rajdhani, FontWeight.SemiBold),
+    Font(R.font.rajdhani, FontWeight.Bold),
+)
+
 val OutfitFontFamily = FontFamily(
     Font(R.font.outfit, FontWeight.Normal),
     Font(R.font.outfit, FontWeight.Medium),
@@ -31,39 +53,39 @@ val MonoFontFamily = FontFamily(
 
 val ShiftLogTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
+        fontFamily = CinzelFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.8).sp,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = 1.2.sp,
     ),
     displayMedium = TextStyle(
-        fontFamily = OutfitFontFamily,
+        fontFamily = CinzelFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.6).sp,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = 0.8.sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
+        fontFamily = RajdhaniFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
+        fontSize = 26.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.4).sp,
+        letterSpacing = 0.4.sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
+        fontFamily = RajdhaniFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
         lineHeight = 26.sp,
-        letterSpacing = (-0.3).sp,
+        letterSpacing = 0.3.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = OutfitFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.2).sp,
+        fontFamily = RajdhaniFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 25.sp,
+        letterSpacing = 0.2.sp,
     ),
     titleMedium = TextStyle(
         fontFamily = OutfitFontFamily,
@@ -101,21 +123,30 @@ val ShiftLogTypography = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 18.sp,
+        letterSpacing = 0.2.sp,
     ),
     labelMedium = TextStyle(
         fontFamily = DmSansFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.2.sp,
+        letterSpacing = 0.3.sp,
     ),
     labelSmall = TextStyle(
-        fontFamily = DmSansFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = RajdhaniFontFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.9.sp,
     ),
+)
+
+val CinematicEyebrowStyle = TextStyle(
+    fontFamily = CinzelFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 2.0.sp,
 )
 
 val HeroAmountStyle = TextStyle(

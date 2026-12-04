@@ -21,7 +21,11 @@ class MainActivity : ComponentActivity() {
             )
             val preferences by viewModel.preferences.collectAsStateWithLifecycle()
 
-            ShiftLogTheme(themeMode = preferences.themeMode) {
+            ShiftLogTheme(
+                themeMode = preferences.themeMode,
+                doomsdayRealm = preferences.doomsdayRealm,
+                krackleIntensity = preferences.krackleIntensity,
+            ) {
                 ShiftLogApp(viewModel = viewModel)
             }
         }

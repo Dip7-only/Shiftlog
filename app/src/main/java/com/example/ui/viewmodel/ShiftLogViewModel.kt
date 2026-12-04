@@ -556,6 +556,20 @@ class ShiftLogViewModel(
         }
     }
 
+    fun setDoomsdayRealm(realm: com.example.data.preferences.DoomsdayRealm) {
+        viewModelScope.launch {
+            preferencesRepository.setDoomsdayRealm(realm)
+            showToast("Atmosphere: ${realm.title}")
+        }
+    }
+
+    fun setKrackleIntensity(intensity: com.example.data.preferences.KrackleIntensity) {
+        viewModelScope.launch {
+            preferencesRepository.setKrackleIntensity(intensity)
+            showToast("Kirby Krackle FX: ${intensity.label}")
+        }
+    }
+
     fun setCurrency(currency: CurrencyOption) {
         viewModelScope.launch {
             preferencesRepository.setCurrency(currency)

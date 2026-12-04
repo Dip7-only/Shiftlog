@@ -160,7 +160,7 @@ fun WorkFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) c.surface.copy(alpha = 0.96f) else c.background.copy(alpha = 0.97f),
         dragHandle = { LiquidGlassSheetDragHandle() },
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
@@ -179,17 +179,18 @@ fun WorkFormSheet(
                 onClose = onDismiss,
             )
 
-            // Live Financial Preview Banner in Liquid Glass Midnight Plum
+            // Live Financial Preview Banner in Doomsday Forged Liquid Glass
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(22.dp),
                 padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                showKrackleEdges = false,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
-                        Text("GROSS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = SoftLavender)
+                        Text("GROSS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = c.lavender)
                         Text(
                             CurrencyFormatter.format(grossPreview, currency),
                             style = TabularAmountSmallStyle.copy(fontSize = 14.sp),
@@ -197,7 +198,7 @@ fun WorkFormSheet(
                         )
                     }
                     Column {
-                        Text("TRAVEL", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = SoftLavender)
+                        Text("TRAVEL", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = c.lavender)
                         Text(
                             CurrencyFormatter.format(totalTravelPreview, currency),
                             style = TabularAmountSmallStyle.copy(fontSize = 14.sp),
@@ -205,11 +206,11 @@ fun WorkFormSheet(
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("NET EARNINGS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = FreshMint)
+                        Text("NET EARNINGS", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = c.mint)
                         Text(
                             CurrencyFormatter.format(netPreview, currency),
                             style = TabularAmountStyle.copy(fontSize = 16.sp),
-                            color = if (netPreview >= 0L) FreshMint else ColorRoseHex,
+                            color = if (netPreview >= 0L) c.mint else c.rose,
                         )
                     }
                 }
@@ -522,7 +523,7 @@ fun WorkDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) c.surface.copy(alpha = 0.96f) else c.background.copy(alpha = 0.97f),
         dragHandle = { LiquidGlassSheetDragHandle() },
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
@@ -540,7 +541,7 @@ fun WorkDetailSheet(
                 onClose = onDismiss,
             )
 
-            // Liquid Glass Midnight Plum Summary Banner
+            // Doomsday Forged Titanium Summary Banner
             LiquidGlassPlumPanel(
                 shape = RoundedCornerShape(24.dp),
                 padding = PaddingValues(18.dp),
@@ -552,11 +553,11 @@ fun WorkDetailSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("NET EARNINGS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = SoftLavender)
+                            Text("NET EARNINGS", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = c.lavender)
                             Text(
                                 text = CurrencyFormatter.format(item.netEarningsMinor, currency),
                                 style = TabularAmountStyle.copy(fontSize = 26.sp),
-                                color = FreshMint,
+                                color = c.mint,
                             )
                         }
                         StatusPillBadge(status = item.paymentStatus)
@@ -567,8 +568,8 @@ fun WorkDetailSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         DetailHeroStat("Work Pay", CurrencyFormatter.format(item.work.agreedAmountMinor, currency), SurfaceWhite)
-                        DetailHeroStat("Received", CurrencyFormatter.format(item.totalReceivedMinor, currency), FreshMint)
-                        DetailHeroStat("Pending", CurrencyFormatter.format(item.pendingMinor, currency), if (item.pendingMinor > 0L) ColorRoseHex else SurfaceWhite)
+                        DetailHeroStat("Received", CurrencyFormatter.format(item.totalReceivedMinor, currency), c.mint)
+                        DetailHeroStat("Pending", CurrencyFormatter.format(item.pendingMinor, currency), if (item.pendingMinor > 0L) c.rose else SurfaceWhite)
                     }
                 }
             }
@@ -622,7 +623,7 @@ fun WorkDetailSheet(
                     )
                     Surface(
                         shape = CircleShape,
-                        color = FreshMint,
+                        color = c.mint,
                         modifier = Modifier
                             .clip(CircleShape)
                             .clickable { onAddPayment(item) }
@@ -633,8 +634,8 @@ fun WorkDetailSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(ShiftLogIcons.Plus, contentDescription = null, tint = MidnightPlum, modifier = Modifier.size(16.dp))
-                            Text("Add Payment", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = MidnightPlum)
+                            Icon(ShiftLogIcons.Plus, contentDescription = null, tint = c.obsidianVoid, modifier = Modifier.size(16.dp))
+                            Text("Add Payment", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = c.obsidianVoid)
                         }
                     }
                 }
@@ -794,7 +795,7 @@ fun PaymentFormSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) c.surface.copy(alpha = 0.96f) else c.background.copy(alpha = 0.97f),
         dragHandle = { LiquidGlassSheetDragHandle() },
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
@@ -913,7 +914,7 @@ fun DayDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) c.surface.copy(alpha = 0.96f) else c.background.copy(alpha = 0.97f),
         dragHandle = { LiquidGlassSheetDragHandle() },
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
@@ -979,7 +980,7 @@ fun RestoreBackupSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (c.isDark) MidnightPlum.copy(alpha = 0.94f) else CloudWhite.copy(alpha = 0.96f),
+        containerColor = if (c.isDark) c.surface.copy(alpha = 0.96f) else c.background.copy(alpha = 0.97f),
         dragHandle = { LiquidGlassSheetDragHandle() },
         shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
     ) {
@@ -1035,12 +1036,12 @@ private fun LiquidGlassSheetDragHandle() {
     ) {
         Box(
             modifier = Modifier
-                .width(42.dp)
+                .width(44.dp)
                 .height(4.dp)
                 .clip(CircleShape)
                 .background(
-                    if (c.isDark) SoftLavender.copy(alpha = 0.40f)
-                    else MidnightPlum.copy(alpha = 0.22f)
+                    if (c.isDark) c.mint.copy(alpha = 0.45f)
+                    else c.plumHero.copy(alpha = 0.24f)
                 ),
         )
     }

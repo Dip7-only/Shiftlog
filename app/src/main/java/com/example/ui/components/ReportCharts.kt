@@ -95,8 +95,8 @@ fun GrossVsNetBarChart(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LegendDotLabel(color = SoftLavender, label = "Gross")
-                LegendDotLabel(color = FreshMint, label = "Net")
+                LegendDotLabel(color = c.lavender, label = "Gross")
+                LegendDotLabel(color = c.mint, label = "Net")
             }
             if (hasData) {
                 Text(
@@ -160,22 +160,22 @@ fun GrossVsNetBarChart(
                         val totalW = barW * 2f + gap
                         val startX = (size.width - totalW) / 2f
 
-                        // Gross bar (Soft Lavender)
+                        // Gross bar (Realm secondary aura)
                         val gH = (grossRatio * barAreaH).let { if (bucket.grossEarningsMinor > 0L) max(it, 6f) else 0f }
                         if (gH > 0f) {
                             drawRoundRect(
-                                color = if (isSelected) SoftLavender else SoftLavender.copy(alpha = 0.68f),
+                                color = if (isSelected) c.lavender else c.lavender.copy(alpha = 0.68f),
                                 topLeft = Offset(startX, size.height - gH),
                                 size = Size(barW, gH),
                                 cornerRadius = CornerRadius(barW / 2f, barW / 2f),
                             )
                         }
 
-                        // Net bar (Fresh Mint Green)
+                        // Net bar (Realm primary energy)
                         val nH = (netRatio * barAreaH).let { if (bucket.netEarningsMinor > 0L) max(it, 6f) else 0f }
                         if (nH > 0f) {
                             drawRoundRect(
-                                color = if (isSelected) FreshMint else FreshMint.copy(alpha = 0.85f),
+                                color = if (isSelected) c.mint else c.mint.copy(alpha = 0.85f),
                                 topLeft = Offset(startX + barW + gap, size.height - nH),
                                 size = Size(barW, nH),
                                 cornerRadius = CornerRadius(barW / 2f, barW / 2f),
@@ -374,9 +374,9 @@ fun ExpenseDistributionDonutChart(
     val c = ShiftLogThemeTokens.colors
     val total = personalMinor + goingMinor + returningMinor
     val slices = listOf(
-        Triple("Personal", personalMinor, SoftLavender),
-        Triple("Going Travel", goingMinor, if (c.isDark) SurfaceWhite.copy(alpha = 0.75f) else MidnightPlum),
-        Triple("Returning Travel", returningMinor, FreshMint),
+        Triple("Personal", personalMinor, c.lavender),
+        Triple("Going Travel", goingMinor, if (c.isDark) SurfaceWhite.copy(alpha = 0.78f) else c.plumHero),
+        Triple("Returning Travel", returningMinor, c.mint),
     )
 
     Row(
@@ -502,13 +502,13 @@ fun GoingVsReturningComparisonBars(
             label = "Going Travel Expense",
             amountText = CurrencyFormatter.format(goingMinor, currency),
             fraction = if (goingMinor > 0L) goingMinor.toFloat() / maxVal.toFloat() else 0f,
-            barColor = SoftLavender,
+            barColor = c.lavender,
         )
         HorizontalProgressMetric(
             label = "Returning Travel Expense",
             amountText = CurrencyFormatter.format(returningMinor, currency),
             fraction = if (returningMinor > 0L) returningMinor.toFloat() / maxVal.toFloat() else 0f,
-            barColor = FreshMint,
+            barColor = c.mint,
         )
     }
 }
@@ -578,7 +578,7 @@ fun PaymentStatusStackedBar(
                             modifier = Modifier
                                 .weight(paidCount.toFloat())
                                 .height(12.dp)
-                                .background(FreshMint),
+                                .background(c.mint),
                         )
                     }
                     if (partialCount > 0) {
@@ -586,7 +586,7 @@ fun PaymentStatusStackedBar(
                             modifier = Modifier
                                 .weight(partialCount.toFloat())
                                 .height(12.dp)
-                                .background(SoftLavender),
+                                .background(c.lavender),
                         )
                     }
                     if (unpaidCount > 0) {
@@ -605,8 +605,8 @@ fun PaymentStatusStackedBar(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            LegendDotLabel(color = FreshMint, label = "Paid ($paidCount)")
-            LegendDotLabel(color = SoftLavender, label = "Partial ($partialCount)")
+            LegendDotLabel(color = c.mint, label = "Paid ($paidCount)")
+            LegendDotLabel(color = c.lavender, label = "Partial ($partialCount)")
             LegendDotLabel(color = c.rose, label = "Unpaid ($unpaidCount)")
         }
     }
@@ -648,9 +648,9 @@ fun WorkActivityHeatmap(
                 Text(text = "Less", style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = c.inkMuted)
                 listOf(
                     c.surfaceMuted,
-                    SoftLavender.copy(alpha = 0.45f),
-                    FreshMint.copy(alpha = 0.65f),
-                    FreshMint,
+                    c.lavender.copy(alpha = 0.45f),
+                    c.mint.copy(alpha = 0.65f),
+                    c.mint,
                 ).forEach { col ->
                     Box(
                         modifier = Modifier
@@ -697,9 +697,9 @@ fun WorkActivityHeatmap(
                             val count = jobCountsByDate[iso] ?: 0
                             val bg = when {
                                 count <= 0 -> c.surfaceMuted.copy(alpha = 0.55f)
-                                count == 1 -> FreshMint.copy(alpha = 0.55f)
-                                count == 2 -> FreshMint.copy(alpha = 0.85f)
-                                else -> FreshMint
+                                count == 1 -> c.mint.copy(alpha = 0.55f)
+                                count == 2 -> c.mint.copy(alpha = 0.85f)
+                                else -> c.mint
                             }
                             val isSelected = inspectedDate == iso
                             Box(
@@ -709,7 +709,7 @@ fun WorkActivityHeatmap(
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(bg)
                                     .then(
-                                        if (isSelected) Modifier.border(1.5.dp, MidnightPlum, RoundedCornerShape(8.dp))
+                                        if (isSelected) Modifier.border(1.5.dp, if (c.isDark) SurfaceWhite else c.plumHero, RoundedCornerShape(8.dp))
                                         else Modifier
                                     )
                                     .clickable { inspectedDate = iso },
@@ -721,7 +721,7 @@ fun WorkActivityHeatmap(
                                         fontSize = 10.sp,
                                         fontWeight = if (count > 0) FontWeight.Bold else FontWeight.Normal,
                                     ),
-                                    color = if (count > 0) MidnightPlum else c.inkMuted,
+                                    color = if (count > 0) c.obsidianVoid else c.inkMuted,
                                 )
                             }
                         }

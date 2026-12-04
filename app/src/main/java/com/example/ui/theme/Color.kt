@@ -3,60 +3,104 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // =========================================================================
-// SHIFTLOG v4.0.0 — Approved Brand Colour Palette
-// Primary Dark: Midnight Plum (#17152B)
-// Primary Accent: Fresh Mint Green (#5EDB8A)
-// Secondary Accent: Soft Lavender (#A78BFA)
-// Main Background: Cloud White (#F5F3FA)
-// Card / Surface: Pure White (#FFFFFF)
+// SHIFTLOG — DOOMSDAY CINEMATIC EDITION Colour System
+// Forged Obsidian Titanium • Latverian Arcane Emerald • Ensemble Auras
 // =========================================================================
 
-// Official SHIFTLOG Brand Identity Colours (used exclusively for brand logo, splash & icon chrome)
-val BrandDeepNavy = Color(0xFF071426)
-val BrandDeepNavyElevated = Color(0xFF0C203B)
+// Official SHIFTLOG Brand Identity Colours (preserved for logo & splash chrome)
+val BrandDeepNavy = Color(0xFF060E17)
+val BrandDeepNavyElevated = Color(0xFF0C1B29)
 val BrandSpotifyGreen = Color(0xFF1DB954)
-val BrandEmeraldGreen = Color(0xFF00D084)
+val BrandEmeraldGreen = Color(0xFF1EE384)
 
-// Core App Theme Tokens
-val MidnightPlum = Color(0xFF17152B)
-val MidnightPlumElevated = Color(0xFF211E3B)
-val MidnightPlumSoft = Color(0xFF2C284D)
-val MidnightPlumDeep = Color(0xFF0E0C1C)
+// Core Doomsday Obsidian & Forged Titanium Surfaces (Dark Mode)
+val ObsidianVoid = Color(0xFF05080B)
+val ObsidianSteel = Color(0xFF0B1117)
+val ForgedTitanium = Color(0xFF111A23)
+val ForgedTitaniumElevated = Color(0xFF17232F)
+val ForgedTitaniumSubtle = Color(0xFF1E2D3B)
+val TitaniumSilver = Color(0xFFCBD5E1)
+val TitaniumRimDark = Color(0xFF283949)
+val TitaniumRimStrongDark = Color(0xFF395066)
 
-val FreshMint = Color(0xFF5EDB8A)
-val FreshMintTextLight = Color(0xFF13864B)      // Accessible Mint on light surfaces
-val FreshMintSoftLight = Color(0xFFE7F9EE)
-val FreshMintSoftDark = Color(0xFF19352E)
+// Tactical Brushed Alloy Surfaces (Light Mode)
+val AlloyMistLight = Color(0xFFEEF2F6)
+val AlloySurfaceLight = Color(0xFFFFFFFF)
+val AlloyMutedLight = Color(0xFFE2E8F0)
+val AlloyInkLight = Color(0xFF0C141D)
+val AlloyInkSecondaryLight = Color(0xFF344456)
+val AlloyInkMutedLight = Color(0xFF5D7085)
+val AlloyBorderLight = Color(0xFFD2DCE7)
+val AlloyBorderStrongLight = Color(0xFFB7C6D6)
 
-val SoftLavender = Color(0xFFA78BFA)
-val SoftLavenderTextLight = Color(0xFF6B46E5)   // Accessible Lavender on light surfaces
-val SoftLavenderSoftLight = Color(0xFFF1ECFE)
-val SoftLavenderSoftDark = Color(0xFF2A2249)
+// Dark Ink Tokens
+val DarkInk = Color(0xFFF2F7FA)
+val DarkInkSecondary = Color(0xFFB8C7D6)
+val DarkInkMuted = Color(0xFF7D92A6)
 
-val CloudWhite = Color(0xFFF5F3FA)
-val SurfaceWhite = Color(0xFFFFFFFF)
-val CloudTintLight = Color(0xFFECE8F6)
+// --- 1. DOCTOR DOOM: LATVERIA SOVEREIGN (Signature Default) ---
+val DoomEmerald = Color(0xFF1EE384)
+val DoomEmeraldDeep = Color(0xFF0C8A4E)
+val DoomEmeraldSoftDark = Color(0xFF0E2C21)
+val DoomEmeraldSoftLight = Color(0xFFE1FAEE)
+val DoomMysticGold = Color(0xFFD8B268)
+val DoomMysticGoldLight = Color(0xFF966E24)
+val DoomMysticGoldSoftDark = Color(0xFF2B2415)
+val DoomMysticGoldSoftLight = Color(0xFFFAF3E3)
 
-// Neutrals — Light Mode (Midnight Plum-infused ink & borders)
-val LightInk = Color(0xFF17152B)
-val LightInkSecondary = Color(0xFF494466)
-val LightInkMuted = Color(0xFF736E91)
-val LightBorder = Color(0xFFE4DFF2)
-val LightBorderStrong = Color(0xFFD0C8E6)
+// --- 2. THOR: BIFROST TEMPEST ---
+val StormCyan = Color(0xFF38BDF8)
+val StormCyanDeep = Color(0xFF0284C7)
+val StormCyanSoftDark = Color(0xFF0D2638)
+val StormCyanSoftLight = Color(0xFFE0F4FE)
+val AsgardGold = Color(0xFFFACC15)
+val AsgardGoldLight = Color(0xFFA16207)
+val AsgardGoldSoftDark = Color(0xFF2D2510)
+val AsgardGoldSoftLight = Color(0xFFFEF9C3)
 
-// Neutrals — Dark Mode (Midnight Plum surfaces)
-val DarkBackground = Color(0xFF0E0C1C)
-val DarkSurface = Color(0xFF17152B)
-val DarkSurfaceElevated = Color(0xFF211E3B)
-val DarkSurfaceSubtle = Color(0xFF2B274A)
-val DarkInk = Color(0xFFF6F4FC)
-val DarkInkSecondary = Color(0xFFC5C0DC)
-val DarkInkMuted = Color(0xFF8E88AD)
-val DarkBorder = Color(0xFF2E2A4D)
-val DarkBorderStrong = Color(0xFF3F3A66)
+// --- 3. VANGUARD: STEVE ROGERS, SAM WILSON, BUCKY & YELENA ---
+val VanguardCobalt = Color(0xFF60A5FA)
+val VanguardCobaltDeep = Color(0xFF2563EB)
+val VanguardCobaltSoftDark = Color(0xFF12233D)
+val VanguardCobaltSoftLight = Color(0xFFE5F0FF)
+val VibraniumAmber = Color(0xFFF59E0B)
+val VibraniumAmberLight = Color(0xFFB45309)
+val VibraniumAmberSoftDark = Color(0xFF2E2010)
+val VibraniumAmberSoftLight = Color(0xFFFEF3C7)
 
-// Restrained Semantic Status (used strictly for pending dues & destructive actions)
-val StatusRoseLight = Color(0xFFD93E62)
-val StatusRoseSoftLight = Color(0xFFFDECEF)
+// --- 4. FANTASTIC FOUR: BAXTER COSMIC ---
+val CosmicPlasma = Color(0xFF22D3EE)
+val CosmicPlasmaDeep = Color(0xFF0891B2)
+val CosmicPlasmaSoftDark = Color(0xFF0C2A33)
+val CosmicPlasmaSoftLight = Color(0xFFE0FAFE)
+val SolarNova = Color(0xFFFB923C)
+val SolarNovaLight = Color(0xFFC2410C)
+val SolarNovaSoftDark = Color(0xFF321D11)
+val SolarNovaSoftLight = Color(0xFFFFEDD5)
+
+// --- 5. X-MEN ENSEMBLE: MAGNETO, CYCLOPS, PROF X & MYSTIQUE ---
+val CerebroViolet = Color(0xFFC084FC)
+val CerebroVioletDeep = Color(0xFF7E22CE)
+val CerebroVioletSoftDark = Color(0xFF27173B)
+val CerebroVioletSoftLight = Color(0xFFF3E8FF)
+val OpticRuby = Color(0xFFFB7185)
+val OpticRubyLight = Color(0xFFBE123C)
+val OpticRubySoftDark = Color(0xFF361420)
+val OpticRubySoftLight = Color(0xFFFFE4E6)
+
+// Restrained Semantic Status — Optic Crimson for Pending Dues & Destructive Actions
+val StatusRoseLight = Color(0xFFD92D53)
+val StatusRoseSoftLight = Color(0xFFFDE8ED)
 val StatusRoseDark = Color(0xFFFB7185)
-val StatusRoseSoftDark = Color(0xFF391D2C)
+val StatusRoseSoftDark = Color(0xFF341621)
+
+// Compatibility aliases mapped to Doomsday Sovereign tokens so every existing module harmonizes
+val MidnightPlum = ForgedTitanium
+val MidnightPlumElevated = ForgedTitaniumElevated
+val MidnightPlumSoft = ForgedTitaniumSubtle
+val MidnightPlumDeep = ObsidianVoid
+val FreshMint = DoomEmerald
+val SoftLavender = DoomMysticGold
+val CloudWhite = AlloyMistLight
+val SurfaceWhite = Color(0xFFFFFFFF)
+val CloudTintLight = AlloyMutedLight

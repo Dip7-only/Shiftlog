@@ -109,12 +109,13 @@ fun WorkCalendarScreen(
         // 2. Liquid Glass Calendar Card with Midnight Plum Month Bar
         item {
             ShiftLogCard(padding = PaddingValues(14.dp)) {
-                // Month navigation bar
+                // Forged Titanium Month Navigation Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(MidnightPlum)
+                        .background(c.plumHero)
+                        .border(1.dp, c.mint.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -139,7 +140,7 @@ fun WorkCalendarScreen(
                         Text(
                             text = "${monthSummary.shiftsCount} ${if (monthSummary.shiftsCount == 1) "job" else "jobs"} • Net ${CurrencyFormatter.format(monthSummary.totalNetEarningsMinor, currency)}",
                             style = TabularAmountSmallStyle.copy(fontSize = 11.sp),
-                            color = FreshMint,
+                            color = c.mint,
                         )
                     }
                     IconButton(
@@ -196,15 +197,15 @@ fun WorkCalendarScreen(
                                     val dayNet = dayWorks.sumOf { it.netEarningsMinor }
                                     val dotColor = when {
                                         !hasWork -> null
-                                        dayWorks.all { it.paymentStatus == PaymentStatus.PAID } -> FreshMint
+                                        dayWorks.all { it.paymentStatus == PaymentStatus.PAID } -> c.mint
                                         dayWorks.any { it.paymentStatus == PaymentStatus.PENDING } -> c.rose
-                                        else -> SoftLavender
+                                        else -> c.lavender
                                     }
 
                                     val cellBg = when {
-                                        isToday -> MidnightPlum
-                                        hasWork -> c.mintSoft.copy(alpha = if (c.isDark) 0.85f else 0.75f)
-                                        else -> c.surfaceMuted.copy(alpha = if (c.isDark) 0.35f else 0.40f)
+                                        isToday -> c.plumHero
+                                        hasWork -> c.mintSoft.copy(alpha = if (c.isDark) 0.85f else 0.78f)
+                                        else -> c.surfaceMuted.copy(alpha = if (c.isDark) 0.35f else 0.42f)
                                     }
 
                                     Column(
@@ -215,9 +216,9 @@ fun WorkCalendarScreen(
                                             .background(cellBg)
                                             .then(
                                                 if (isToday) {
-                                                    Modifier.border(1.5.dp, FreshMint, RoundedCornerShape(12.dp))
+                                                    Modifier.border(1.5.dp, c.mint, RoundedCornerShape(12.dp))
                                                 } else if (hasWork) {
-                                                    Modifier.border(1.dp, c.mint.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                                    Modifier.border(1.dp, c.mint.copy(alpha = 0.48f), RoundedCornerShape(12.dp))
                                                 } else {
                                                     Modifier
                                                 }
@@ -253,7 +254,7 @@ fun WorkCalendarScreen(
                                             Text(
                                                 text = CurrencyFormatter.formatCompact(dayNet, currency),
                                                 style = TabularAmountSmallStyle.copy(fontSize = 9.sp, lineHeight = 10.sp),
-                                                color = if (isToday) FreshMint else c.mintText,
+                                                color = if (isToday) c.mint else c.mintText,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Clip,
                                             )
@@ -261,7 +262,7 @@ fun WorkCalendarScreen(
                                                 Text(
                                                     text = "${dayWorks.size} jobs",
                                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 9.sp),
-                                                    color = if (isToday) SoftLavender else c.lavenderText,
+                                                    color = if (isToday) c.lavender else c.lavenderText,
                                                     maxLines = 1,
                                                 )
                                             }
@@ -280,8 +281,8 @@ fun WorkCalendarScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    LegendDotLabel(color = FreshMint, label = "Paid")
-                    LegendDotLabel(color = SoftLavender, label = "Partial")
+                    LegendDotLabel(color = c.mint, label = "Paid")
+                    LegendDotLabel(color = c.lavender, label = "Partial")
                     LegendDotLabel(color = c.rose, label = "Pending")
                 }
             }

@@ -246,11 +246,11 @@ fun ReportsScreen(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = "NET EARNINGS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            letterSpacing = 1.1.sp,
-                            fontWeight = FontWeight.Bold,
+                        style = com.example.ui.theme.CinematicEyebrowStyle.copy(
+                            fontSize = 10.sp,
+                            letterSpacing = 1.6.sp,
                         ),
-                        color = FreshMint,
+                        color = c.mint,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
@@ -270,8 +270,8 @@ fun ReportsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         ReportHeroMiniStat("Gross", CurrencyFormatter.format(report.summary.totalGrossEarningsMinor, currency), SurfaceWhite)
-                        ReportHeroMiniStat("Expenses", CurrencyFormatter.format(report.summary.totalExpensesMinor, currency), SoftLavender)
-                        ReportHeroMiniStat("Tips", CurrencyFormatter.format(report.summary.totalTipsMinor, currency), FreshMint)
+                        ReportHeroMiniStat("Expenses", CurrencyFormatter.format(report.summary.totalExpensesMinor, currency), c.lavender)
+                        ReportHeroMiniStat("Tips", CurrencyFormatter.format(report.summary.totalTipsMinor, currency), c.mint)
                         ReportHeroMiniStat("Jobs", "${report.summary.shiftsCount}", SurfaceWhite)
                     }
                 }

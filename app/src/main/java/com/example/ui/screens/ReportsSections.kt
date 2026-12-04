@@ -198,7 +198,7 @@ fun ExpenseAnalyticsSection(
             SingleMetricBarChart(
                 buckets = expense.monthlyExpenseBuckets,
                 valueSelector = { it.totalExpensesMinor },
-                barColor = SoftLavender,
+                barColor = c.lavender,
                 currency = currency,
                 emptyText = "No expenses logged in $trendYear",
             )
@@ -213,7 +213,7 @@ fun ExpenseAnalyticsSection(
             SingleMetricBarChart(
                 buckets = expense.monthlyExpenseBuckets,
                 valueSelector = { it.personalExpensesMinor },
-                barColor = if (c.isDark) FreshMint else MidnightPlum,
+                barColor = if (c.isDark) c.mint else c.plumHero,
                 currency = currency,
                 emptyText = "No personal expenses logged in $trendYear",
                 chartHeight = 112.dp,
@@ -273,7 +273,7 @@ fun TipsAnalyticsSection(
             SingleMetricBarChart(
                 buckets = tips.tipsByMonthBuckets,
                 valueSelector = { it.tipsMinor },
-                barColor = FreshMint,
+                barColor = c.mint,
                 currency = currency,
                 emptyText = "No tips logged in $trendYear",
                 chartHeight = 118.dp,
@@ -506,7 +506,7 @@ fun MonthlyComparisonSection(
             MonthSelectorPill(
                 tag = "MONTH A",
                 label = comparison.monthALabel,
-                accentColor = FreshMint,
+                accentColor = c.mint,
                 onPrev = { onShiftMonthA(-1) },
                 onNext = { onShiftMonthA(1) },
                 modifier = Modifier.weight(1f),
@@ -514,7 +514,7 @@ fun MonthlyComparisonSection(
             MonthSelectorPill(
                 tag = "MONTH B",
                 label = comparison.monthBLabel,
-                accentColor = SoftLavender,
+                accentColor = c.lavender,
                 onPrev = { onShiftMonthB(-1) },
                 onNext = { onShiftMonthB(1) },
                 modifier = Modifier.weight(1f),
@@ -578,10 +578,12 @@ private fun MonthSelectorPill(
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val c = ShiftLogThemeTokens.colors
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MidnightPlum,
+        color = c.plumHero,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
@@ -706,8 +708,8 @@ fun BestPerformanceInsightsSection(
         ) {
             ShiftLogGlassIconBadge(
                 icon = ShiftLogIcons.Trophy,
-                tint = FreshMint,
-                containerColor = MidnightPlum,
+                tint = c.mint,
+                containerColor = c.plumHero,
                 badgeSize = 38.dp,
                 iconSize = 20.dp,
                 cornerRadius = 12.dp,

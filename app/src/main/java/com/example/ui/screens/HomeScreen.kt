@@ -2,7 +2,9 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.WorkWithPayments
+import com.example.data.preferences.DoomsdayRealm
 import com.example.domain.ChartBucket
 import com.example.domain.CurrencyFormatter
 import com.example.domain.CurrencyOption
@@ -54,10 +57,9 @@ import com.example.ui.components.ShiftLogIcons
 import com.example.ui.components.ShiftLogWordmark
 import com.example.ui.components.WorkRecordRowItem
 import com.example.ui.components.shiftLogScrollContentPadding
-import com.example.ui.theme.FreshMint
+import com.example.ui.theme.CinematicEyebrowStyle
 import com.example.ui.theme.HeroAmountStyle
 import com.example.ui.theme.ShiftLogThemeTokens
-import com.example.ui.theme.SoftLavender
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TabularAmountSmallStyle
 import java.util.Calendar
@@ -71,6 +73,8 @@ fun HomeScreen(
     recentWorks: List<WorkWithPayments>,
     recentPayments: List<PaymentHistoryRow>,
     currency: CurrencyOption,
+    activeRealm: DoomsdayRealm,
+    onCycleRealm: () -> Unit,
     onAddWork: () -> Unit,
     onOpenWorkDetail: (Long) -> Unit,
     onNavigatePayments: () -> Unit,
@@ -142,13 +146,15 @@ fun HomeScreen(
             }
         }
 
-        // 2. Main Earnings Overview
+        // 2. Main Earnings Overview — Doomsday Forged Command Panel
         item {
             DashboardHeroPlumCard(
                 allTimeSummary = allTimeSummary,
                 currentMonthSummary = currentMonthSummary,
                 todaySummary = todaySummary,
                 currency = currency,
+                activeRealm = activeRealm,
+                onCycleRealm = onCycleRealm,
                 onAddWork = onAddWork,
                 onOpenReports = onNavigateReports,
             )
@@ -214,7 +220,7 @@ fun HomeScreen(
             }
         }
 
-        // 4. Monthly Earnings Chart (with grouped monthly net/travel/personal strip)
+        // 4. Monthly Earnings Chart
         item {
             ShiftLogCard {
                 SectionHeader(
@@ -343,9 +349,12 @@ private fun DashboardHeroPlumCard(
     currentMonthSummary: FinancialSummary,
     todaySummary: FinancialSummary,
     currency: CurrencyOption,
+    activeRealm: DoomsdayRealm,
+    onCycleRealm: () -> Unit,
     onAddWork: () -> Unit,
     onOpenReports: () -> Unit,
 ) {
+    val c = ShiftLogThemeTokens.colors
     LiquidGlassPlumPanel(
         shape = RoundedCornerShape(ShiftLogDimens.HeroCorner),
         padding = PaddingValues(20.dp),
@@ -358,27 +367,43 @@ private fun DashboardHeroPlumCard(
             ) {
                 Text(
                     text = "TOTAL NET EARNINGS",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold,
+                    style = CinematicEyebrowStyle.copy(
+                        fontSize = 10.sp,
+                        letterSpacing = 1.6.sp,
                     ),
-                    color = SoftLavender,
+                    color = c.lavender,
                 )
+                // Interactive Doomsday Ensemble Atmosphere Quick-Switcher Pill
                 Surface(
                     shape = CircleShape,
-                    color = SurfaceWhite.copy(alpha = 0.10f),
-                    border = BorderStroke(1.dp, FreshMint.copy(alpha = 0.35f)),
+                    color = SurfaceWhite.copy(alpha = 0.09f),
+                    border = BorderStroke(1.dp, c.mint.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(onClick = onCycleRealm)
+                        .testTag("home_realm_cycle_pill"),
                 ) {
-                    Text(
-                        text = "${allTimeSummary.shiftsCount} jobs • ${currentMonthSummary.shiftsCount} this mo",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FreshMint,
+                    Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(c.mint),
+                        )
+                        Text(
+                            text = "${activeRealm.shortLabel.uppercase()} • ${allTimeSummary.shiftsCount} JOBS",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = c.mint,
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = CurrencyFormatter.format(allTimeSummary.totalNetEarningsMinor, currency),
@@ -397,16 +422,16 @@ private fun DashboardHeroPlumCard(
                     "After deducting personal & travel expenses"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = SurfaceWhite.copy(alpha = 0.72f),
+                color = SurfaceWhite.copy(alpha = 0.74f),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3-column financial strip
+            // 3-column translucent forged financial strip
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = SurfaceWhite.copy(alpha = 0.08f),
-                border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.12f)),
+                border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.14f)),
             ) {
                 Row(
                     modifier = Modifier
@@ -417,19 +442,19 @@ private fun DashboardHeroPlumCard(
                     HeroStripMetric(
                         label = "Received",
                         value = CurrencyFormatter.format(allTimeSummary.totalReceivedMinor, currency),
-                        color = FreshMint,
+                        color = c.mint,
                         modifier = Modifier.weight(1f),
                     )
                     HeroStripMetric(
                         label = "Pending",
                         value = CurrencyFormatter.format(allTimeSummary.totalPendingMinor, currency),
-                        color = if (allTimeSummary.totalPendingMinor > 0L) Color(0xFFFB7185) else SurfaceWhite,
+                        color = if (allTimeSummary.totalPendingMinor > 0L) c.rose else SurfaceWhite,
                         modifier = Modifier.weight(1f),
                     )
                     HeroStripMetric(
                         label = "This Month",
                         value = CurrencyFormatter.format(currentMonthSummary.totalNetEarningsMinor, currency),
-                        color = SoftLavender,
+                        color = c.lavender,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -452,7 +477,7 @@ private fun DashboardHeroPlumCard(
                 Surface(
                     shape = RoundedCornerShape(ShiftLogDimens.ButtonCorner),
                     color = SurfaceWhite.copy(alpha = 0.11f),
-                    border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.20f)),
+                    border = BorderStroke(1.dp, SurfaceWhite.copy(alpha = 0.22f)),
                     onClick = onOpenReports,
                     modifier = Modifier
                         .weight(1f)
@@ -467,7 +492,7 @@ private fun DashboardHeroPlumCard(
                         Icon(
                             imageVector = ShiftLogIcons.Reports,
                             contentDescription = null,
-                            tint = SoftLavender,
+                            tint = c.lavender,
                             modifier = Modifier.size(ShiftLogDimens.IconSmall),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -494,7 +519,7 @@ private fun HeroStripMetric(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = SurfaceWhite.copy(alpha = 0.65f),
+            color = SurfaceWhite.copy(alpha = 0.68f),
             maxLines = 1,
         )
         Spacer(modifier = Modifier.height(2.dp))

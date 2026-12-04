@@ -136,7 +136,7 @@ fun HistoryScreen(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = c.surface,
                         unfocusedContainerColor = c.surfaceMuted.copy(alpha = 0.5f),
-                        focusedBorderColor = if (c.isDark) FreshMint else c.lavenderText,
+                        focusedBorderColor = c.mintText,
                         unfocusedBorderColor = c.border,
                         focusedTextColor = c.ink,
                         unfocusedTextColor = c.ink,
@@ -229,7 +229,7 @@ fun HistoryScreen(
                     HistorySummaryCell(
                         label = "Net",
                         value = CurrencyFormatter.format(summary.totalNetEarningsMinor, currency),
-                        color = FreshMint,
+                        color = c.mint,
                         modifier = Modifier.weight(1f),
                     )
                     HistorySummaryCell(
@@ -241,7 +241,7 @@ fun HistoryScreen(
                     HistorySummaryCell(
                         label = "Expenses",
                         value = CurrencyFormatter.format(summary.totalExpensesMinor, currency),
-                        color = SoftLavender,
+                        color = c.lavender,
                         modifier = Modifier.weight(1f),
                     )
                 }
