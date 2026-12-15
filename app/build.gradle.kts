@@ -16,8 +16,11 @@ android {
     applicationId = "com.aistudio.shiftlog.kzvqmr"
     minSdk = 24
     targetSdk = 36
-    versionCode = 4
-    versionName = "4.0.0"
+    versionCode = 5
+    versionName = "4.1.0"
+
+    val githubUpdateRepo = (System.getenv("SHIFTLOG_GITHUB_REPO") ?: "").replace("\"", "").trim()
+    buildConfigField("String", "GITHUB_UPDATE_REPO", "\"$githubUpdateRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

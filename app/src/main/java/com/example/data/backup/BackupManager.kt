@@ -9,6 +9,7 @@ import com.example.domain.CurrencyOption
 import com.example.domain.DateUtils
 import com.example.domain.MonthlyAndYearlyReportData
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import kotlin.math.roundToLong
 
@@ -24,9 +25,11 @@ data class BackupPreview(
 object BackupManager {
     private const val APP_IDENTIFIER = "SHIFTLOG"
     private const val APP_VERSION = "4.0.0"
+    private const val MAX_MONETARY_MINOR = 100_000_000_000L // 1,000,000,000.00 in minor units
+    private const val MAX_MONETARY_MAJOR = 1_000_000_000.0
 
     /**
-     * Exports in SHIFTLOG v3.0.0 format (nested works + pays, backward compatible with v2/HTML)
+     * Exports in SHIFTLOG v4.0.0 format (nested works + pays, backward compatible with v2/v3/HTML)
      * including optional tips, personal expenses, going expense, and returning expense fields.
      */
     fun serializeToJson(worksWithPayments: List<WorkWithPayments>): String {
@@ -87,20 +90,30 @@ object BackupManager {
     }
 
     /**
-     * Parses and validates SHIFTLOG v3, v2 (nested works[].pays[] including HTML backups),
-     * and v1 (flat works[] + payments[]). Missing optional expense/tip fields safely default to 0.
+     * Strictly parses and validates SHIFTLOG v3/v4, v2 (nested works[].pays[] including HTML backups),
+     * and v1 (flat works[] + payments[]).
+     *
+     * Missing optional expense/tip fields safely default to 0, while present invalid or negative
+     * values are strictly rejected with descriptive error messages so existing data is never corrupted.
      */
     fun parseAndValidateBackup(jsonString: String): Result<BackupPreview> = runCatching {
         require(jsonString.isNotBlank()) { "Backup file is empty." }
-        val root = JSONObject(jsonString)
+        val root = try {
+            JSONObject(jsonString)
+        } catch (_: JSONException) {
+            throw IllegalArgumentException("Backup file is corrupted or not valid JSON.")
+        }
 
         val app = root.optString("app", "")
-        require(app == APP_IDENTIFIER) { "This is not a SHIFTLOG backup file." }
+        require(app == APP_IDENTIFIER) { "This is not a valid SHIFTLOG backup file." }
 
-        val version = root.optString("version", "1.0.0")
-        val exportedAt = root.optLong("exportedAtMillis", System.currentTimeMillis())
-        val worksArray = root.optJSONArray("works")
-            ?: throw IllegalArgumentException("This is not a SHIFTLOG backup file.")
+        val version = root.optString("version", "1.0.0").trim().ifBlank { "1.0.0" }
+        val exportedAt = readOptionalNonNegativeTimestamp(root, "exportedAtMillis", null, "Backup header: ")
+            ?: System.currentTimeMillis()
+
+        val rawWorks = if (root.has("works") && !root.isNull("works")) root.get("works") else null
+        val worksArray = rawWorks as? JSONArray
+            ?: throw IllegalArgumentException("Backup file is missing a valid 'works' list.")
 
         val hasTopLevelPayments = root.has("payments") && !root.isNull("payments")
         return@runCatching if (hasTopLevelPayments) {
@@ -110,21 +123,111 @@ object BackupManager {
         }
     }
 
-    private fun readOptionalNonNegativeMinor(
+    /**
+     * Reads a required positive financial value from minor or major JSON keys.
+     * Strictly rejects null, booleans, non-numeric strings, NaN/Infinity, zero, negative, or out-of-range values.
+     */
+    private fun readStrictPositiveMinor(
+        obj: JSONObject,
+        minorKey: String,
+        majorKey: String?,
+        fieldLabel: String,
+        recLabel: String,
+    ): Long {
+        if (obj.has(minorKey) && !obj.isNull(minorKey)) {
+            val minor = parseStrictMinorNumber(obj.get(minorKey), fieldLabel, recLabel)
+            require(minor > 0L) { "${recLabel}$fieldLabel must be greater than 0." }
+            return minor
+        }
+        if (majorKey != null && obj.has(majorKey) && !obj.isNull(majorKey)) {
+            val majorMinor = parseStrictMajorToMinor(obj.get(majorKey), fieldLabel, recLabel)
+            require(majorMinor > 0L) { "${recLabel}$fieldLabel must be greater than 0." }
+            return majorMinor
+        }
+        throw IllegalArgumentException("${recLabel}missing required $fieldLabel.")
+    }
+
+    /**
+     * Reads an optional non-negative financial value (tips, expenses).
+     * Returns 0L ONLY when both keys are absent or explicitly null.
+     * Rejects negative, NaN/Infinity, boolean, non-numeric, or out-of-range values instead of silently clamping to 0.
+     */
+    private fun readStrictOptionalNonNegativeMinor(
         obj: JSONObject,
         minorKey: String,
         majorKey: String,
+        fieldLabel: String,
+        recLabel: String,
     ): Long {
         if (obj.has(minorKey) && !obj.isNull(minorKey)) {
-            return obj.optLong(minorKey, 0L).coerceAtLeast(0L)
+            return parseStrictMinorNumber(obj.get(minorKey), fieldLabel, recLabel)
         }
         if (obj.has(majorKey) && !obj.isNull(majorKey)) {
-            val dbl = obj.optDouble(majorKey, 0.0)
-            if (!dbl.isNaN() && dbl >= 0.0 && dbl <= 1e9) {
-                return (dbl * 100.0).roundToLong()
-            }
+            return parseStrictMajorToMinor(obj.get(majorKey), fieldLabel, recLabel)
         }
         return 0L
+    }
+
+    private fun parseStrictMinorNumber(
+        raw: Any?,
+        fieldLabel: String,
+        recLabel: String,
+    ): Long {
+        if (raw == null || raw == JSONObject.NULL || raw is Boolean || raw !is Number) {
+            throw IllegalArgumentException("${recLabel}$fieldLabel must be a valid number.")
+        }
+        val value = when (raw) {
+            is Long, is Int, is Short, is Byte -> raw.toLong()
+            is Double, is Float -> {
+                val d = raw.toDouble()
+                require(d.isFinite() && d % 1.0 == 0.0) {
+                    "${recLabel}$fieldLabel must be a valid whole number."
+                }
+                require(d >= Long.MIN_VALUE.toDouble() && d <= Long.MAX_VALUE.toDouble()) {
+                    "${recLabel}$fieldLabel is out of supported range."
+                }
+                d.toLong()
+            }
+            else -> throw IllegalArgumentException("${recLabel}$fieldLabel must be a valid number.")
+        }
+        require(value >= 0L) { "${recLabel}$fieldLabel cannot be negative." }
+        require(value <= MAX_MONETARY_MINOR) { "${recLabel}$fieldLabel exceeds maximum supported amount." }
+        return value
+    }
+
+    private fun parseStrictMajorToMinor(
+        raw: Any?,
+        fieldLabel: String,
+        recLabel: String,
+    ): Long {
+        if (raw == null || raw == JSONObject.NULL || raw is Boolean || raw !is Number) {
+            throw IllegalArgumentException("${recLabel}$fieldLabel must be a valid number.")
+        }
+        val dbl = raw.toDouble()
+        require(dbl.isFinite()) { "${recLabel}$fieldLabel must be a finite number." }
+        require(dbl >= 0.0) { "${recLabel}$fieldLabel cannot be negative." }
+        require(dbl <= MAX_MONETARY_MAJOR) { "${recLabel}$fieldLabel exceeds maximum supported amount." }
+        return (dbl * 100.0).roundToLong()
+    }
+
+    private fun readOptionalNonNegativeTimestamp(
+        obj: JSONObject,
+        primaryKey: String,
+        fallbackKey: String?,
+        recLabel: String,
+    ): Long? {
+        val key = when {
+            obj.has(primaryKey) && !obj.isNull(primaryKey) -> primaryKey
+            fallbackKey != null && obj.has(fallbackKey) && !obj.isNull(fallbackKey) -> fallbackKey
+            else -> return null
+        }
+        val raw = obj.get(key)
+        if (raw is Boolean || raw !is Number) {
+            throw IllegalArgumentException("${recLabel}invalid timestamp in '$key'.")
+        }
+        val v = raw.toLong()
+        require(v >= 0L) { "${recLabel}timestamp '$key' cannot be negative." }
+        return v
     }
 
     private fun parseNested(
@@ -139,10 +242,24 @@ object BackupManager {
         val usedWorkIds = mutableSetOf<Long>()
 
         for (i in 0 until worksArray.length()) {
-            val obj = worksArray.getJSONObject(i)
-            val recLabel = "Record ${i + 1}: "
+            val recLabel = "Record #${i + 1}: "
+            val obj = worksArray.optJSONObject(i)
+                ?: throw IllegalArgumentException("${recLabel}corrupted work entry.")
 
-            val rawId = obj.optLong("id", 0L)
+            val rawIdObj = if (obj.has("id") && !obj.isNull("id")) obj.get("id") else null
+            val rawId = when (rawIdObj) {
+                null -> 0L
+                is Number -> {
+                    val v = rawIdObj.toLong()
+                    require(v >= 0L) { "${recLabel}work ID cannot be negative." }
+                    v
+                }
+                is String -> rawIdObj.toLongOrNull()?.also {
+                    require(it >= 0L) { "${recLabel}work ID cannot be negative." }
+                } ?: 0L // Legacy HTML v2 backups used alphanumeric string IDs like "abc1"
+                else -> throw IllegalArgumentException("${recLabel}invalid work ID.")
+            }
+
             val workId = if (rawId > 0L && usedWorkIds.add(rawId)) {
                 nextWorkId = maxOf(nextWorkId, rawId + 1L)
                 rawId
@@ -155,28 +272,27 @@ object BackupManager {
             val location = obj.optString("loc", obj.optString("location", "")).trim().take(120)
             val description = obj.optString("description", "").trim().take(300)
 
-            val agreedMinor = if (obj.has("agreedAmountMinor")) {
-                obj.getLong("agreedAmountMinor")
-            } else {
-                val dbl = obj.optDouble("agreed", Double.NaN)
-                require(!dbl.isNaN() && dbl > 0.0 && dbl <= 1e9) { "${recLabel}invalid agreed amount." }
-                (dbl * 100.0).roundToLong()
-            }
-
             require(DateUtils.isValidIsoDate(workDate)) { "${recLabel}missing or invalid date." }
-            require(location.isNotBlank()) { "${recLabel}missing location." }
-            require(agreedMinor > 0L) { "${recLabel}invalid agreed amount." }
+            require(location.isNotBlank()) { "${recLabel}missing work location." }
 
-            val tipsMinor = readOptionalNonNegativeMinor(obj, "tipsMinor", "tips")
-            val personalExpensesMinor = readOptionalNonNegativeMinor(obj, "personalExpensesMinor", "personalExpenses")
-            val goingExpenseMinor = readOptionalNonNegativeMinor(obj, "goingExpenseMinor", "goingExpense")
-            val returningExpenseMinor = readOptionalNonNegativeMinor(obj, "returningExpenseMinor", "returningExpense")
+            val agreedMinor = readStrictPositiveMinor(
+                obj = obj,
+                minorKey = "agreedAmountMinor",
+                majorKey = "agreed",
+                fieldLabel = "agreed amount",
+                recLabel = recLabel,
+            )
+
+            val tipsMinor = readStrictOptionalNonNegativeMinor(obj, "tipsMinor", "tips", "tips", recLabel)
+            val personalExpensesMinor = readStrictOptionalNonNegativeMinor(obj, "personalExpensesMinor", "personalExpenses", "personal expenses", recLabel)
+            val goingExpenseMinor = readStrictOptionalNonNegativeMinor(obj, "goingExpenseMinor", "goingExpense", "going travel expense", recLabel)
+            val returningExpenseMinor = readStrictOptionalNonNegativeMinor(obj, "returningExpenseMinor", "returningExpense", "returning travel expense", recLabel)
 
             val by = obj.optString("by", obj.optString("takenByPerson", "")).trim().take(80)
             val payer = obj.optString("payer", obj.optString("paymentResponsiblePerson", "")).trim().take(80)
             val notes = obj.optString("notes", "").trim().take(500)
-            val createdAt = obj.optLong("t", obj.optLong("createdAt", System.currentTimeMillis()))
-            val updatedAt = obj.optLong("updatedAt", createdAt)
+            val createdAt = readOptionalNonNegativeTimestamp(obj, "t", "createdAt", recLabel) ?: System.currentTimeMillis()
+            val updatedAt = readOptionalNonNegativeTimestamp(obj, "updatedAt", null, recLabel) ?: createdAt
 
             works.add(
                 WorkRecordEntity(
@@ -200,26 +316,25 @@ object BackupManager {
                 )
             )
 
-            val paysArray = obj.optJSONArray("pays")
-                ?: throw IllegalArgumentException("${recLabel}payments are missing.")
+            val rawPays = if (obj.has("pays") && !obj.isNull("pays")) obj.get("pays") else null
+            val paysArray = rawPays as? JSONArray
+                ?: throw IllegalArgumentException("${recLabel}payments list is missing or corrupted.")
             for (j in 0 until paysArray.length()) {
-                val pObj = paysArray.getJSONObject(j)
+                val payLabel = "${recLabel}payment #${j + 1}: "
+                val pObj = paysArray.optJSONObject(j)
+                    ?: throw IllegalArgumentException("${payLabel}corrupted payment entry.")
                 val pDate = pObj.optString("date", pObj.optString("paymentDate", "")).trim()
-                val pMinor = if (pObj.has("amountMinor")) {
-                    pObj.getLong("amountMinor")
-                } else {
-                    val dbl = pObj.optDouble("amt", Double.NaN)
-                    require(!dbl.isNaN() && dbl > 0.0 && dbl <= 1e9) {
-                        "${recLabel}a payment has an invalid date or amount."
-                    }
-                    (dbl * 100.0).roundToLong()
-                }
-                require(DateUtils.isValidIsoDate(pDate) && pMinor > 0L) {
-                    "${recLabel}a payment has an invalid date or amount."
-                }
+                require(DateUtils.isValidIsoDate(pDate)) { "${payLabel}missing or invalid payment date." }
+                val pMinor = readStrictPositiveMinor(
+                    obj = pObj,
+                    minorKey = "amountMinor",
+                    majorKey = "amt",
+                    fieldLabel = "payment amount",
+                    recLabel = payLabel,
+                )
                 val pNote = pObj.optString("note", pObj.optString("notes", "")).trim().take(200)
                 val paidBy = pObj.optString("paidByPerson", "").trim().ifBlank { payer }
-                val pTime = pObj.optLong("t", pObj.optLong("createdAt", System.currentTimeMillis()))
+                val pTime = readOptionalNonNegativeTimestamp(pObj, "t", "createdAt", payLabel) ?: System.currentTimeMillis()
 
                 payments.add(
                     PaymentRecordEntity(
@@ -252,24 +367,42 @@ object BackupManager {
         version: String,
         exportedAt: Long,
     ): BackupPreview {
-        val paymentsArray = root.getJSONArray("payments")
+        val rawPayments = root.get("payments")
+        val paymentsArray = rawPayments as? JSONArray
+            ?: throw IllegalArgumentException("Backup file has an invalid 'payments' list.")
         val works = mutableListOf<WorkRecordEntity>()
         val validWorkIds = mutableSetOf<Long>()
 
         for (i in 0 until worksArray.length()) {
-            val obj = worksArray.getJSONObject(i)
-            val id = obj.getLong("id")
-            val workDate = obj.getString("workDate")
-            val location = obj.getString("location")
-            val description = obj.optString("description", "")
-            val agreedAmountMinor = obj.getLong("agreedAmountMinor")
-            val takenBy = obj.optString("takenByPerson", "")
-            val responsible = obj.optString("paymentResponsiblePerson", "")
+            val recLabel = "Record #${i + 1}: "
+            val obj = worksArray.optJSONObject(i)
+                ?: throw IllegalArgumentException("${recLabel}corrupted work entry.")
 
-            require(id > 0L && validWorkIds.add(id)) { "Invalid or duplicate work ID at record #${i + 1}." }
-            require(DateUtils.isValidIsoDate(workDate)) { "Invalid work date '$workDate' at record #${i + 1}." }
-            require(location.isNotBlank()) { "Missing work location at record #${i + 1}." }
-            require(agreedAmountMinor > 0L) { "Invalid agreed amount at record #${i + 1}." }
+            val id = parseStrictPositiveId(obj, "id", "work ID", recLabel)
+            val workDate = obj.optString("workDate", "").trim()
+            val location = obj.optString("location", "").trim().take(120)
+            val description = obj.optString("description", "").trim().take(300)
+            val takenBy = obj.optString("takenByPerson", "").trim().take(80)
+            val responsible = obj.optString("paymentResponsiblePerson", "").trim().take(80)
+
+            require(validWorkIds.add(id)) { "${recLabel}duplicate work ID $id." }
+            require(DateUtils.isValidIsoDate(workDate)) { "${recLabel}invalid work date '$workDate'." }
+            require(location.isNotBlank()) { "${recLabel}missing work location." }
+
+            val agreedAmountMinor = readStrictPositiveMinor(
+                obj = obj,
+                minorKey = "agreedAmountMinor",
+                majorKey = "agreed",
+                fieldLabel = "agreed amount",
+                recLabel = recLabel,
+            )
+
+            val tipsMinor = readStrictOptionalNonNegativeMinor(obj, "tipsMinor", "tips", "tips", recLabel)
+            val personalExpensesMinor = readStrictOptionalNonNegativeMinor(obj, "personalExpensesMinor", "personalExpenses", "personal expenses", recLabel)
+            val goingExpenseMinor = readStrictOptionalNonNegativeMinor(obj, "goingExpenseMinor", "goingExpense", "going travel expense", recLabel)
+            val returningExpenseMinor = readStrictOptionalNonNegativeMinor(obj, "returningExpenseMinor", "returningExpense", "returning travel expense", recLabel)
+            val createdAt = readOptionalNonNegativeTimestamp(obj, "createdAt", "t", recLabel) ?: System.currentTimeMillis()
+            val updatedAt = readOptionalNonNegativeTimestamp(obj, "updatedAt", null, recLabel) ?: createdAt
 
             works.add(
                 WorkRecordEntity(
@@ -280,16 +413,16 @@ object BackupManager {
                     agreedAmountMinor = agreedAmountMinor,
                     takenByPerson = takenBy,
                     paymentResponsiblePerson = responsible,
-                    startTime = obj.optString("startTime", ""),
-                    endTime = obj.optString("endTime", ""),
-                    notes = obj.optString("notes", ""),
-                    overpaymentReason = obj.optString("overpaymentReason", ""),
-                    tipsMinor = readOptionalNonNegativeMinor(obj, "tipsMinor", "tips"),
-                    personalExpensesMinor = readOptionalNonNegativeMinor(obj, "personalExpensesMinor", "personalExpenses"),
-                    goingExpenseMinor = readOptionalNonNegativeMinor(obj, "goingExpenseMinor", "goingExpense"),
-                    returningExpenseMinor = readOptionalNonNegativeMinor(obj, "returningExpenseMinor", "returningExpense"),
-                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
-                    updatedAt = obj.optLong("updatedAt", System.currentTimeMillis()),
+                    startTime = obj.optString("startTime", "").trim(),
+                    endTime = obj.optString("endTime", "").trim(),
+                    notes = obj.optString("notes", "").trim(),
+                    overpaymentReason = obj.optString("overpaymentReason", "").trim(),
+                    tipsMinor = tipsMinor,
+                    personalExpensesMinor = personalExpensesMinor,
+                    goingExpenseMinor = goingExpenseMinor,
+                    returningExpenseMinor = returningExpenseMinor,
+                    createdAt = createdAt,
+                    updatedAt = updatedAt,
                 )
             )
         }
@@ -297,17 +430,27 @@ object BackupManager {
         val payments = mutableListOf<PaymentRecordEntity>()
         val seenPaymentIds = mutableSetOf<Long>()
         for (i in 0 until paymentsArray.length()) {
-            val obj = paymentsArray.getJSONObject(i)
-            val id = obj.getLong("id")
-            val workId = obj.getLong("workId")
-            val amountMinor = obj.getLong("amountMinor")
-            val paymentDate = obj.getString("paymentDate")
-            val paidBy = obj.optString("paidByPerson", "")
+            val payLabel = "Payment #${i + 1}: "
+            val obj = paymentsArray.optJSONObject(i)
+                ?: throw IllegalArgumentException("${payLabel}corrupted payment entry.")
 
-            require(id > 0L && seenPaymentIds.add(id)) { "Invalid or duplicate payment ID at payment #${i + 1}." }
-            require(workId in validWorkIds) { "Payment #${i + 1} references missing work ID $workId." }
-            require(amountMinor > 0L) { "Invalid payment amount at payment #${i + 1}." }
-            require(DateUtils.isValidIsoDate(paymentDate)) { "Invalid payment date '$paymentDate' at payment #${i + 1}." }
+            val id = parseStrictPositiveId(obj, "id", "payment ID", payLabel)
+            val workId = parseStrictPositiveId(obj, "workId", "work ID", payLabel)
+            val amountMinor = readStrictPositiveMinor(
+                obj = obj,
+                minorKey = "amountMinor",
+                majorKey = "amt",
+                fieldLabel = "payment amount",
+                recLabel = payLabel,
+            )
+            val paymentDate = obj.optString("paymentDate", "").trim()
+            val paidBy = obj.optString("paidByPerson", "").trim()
+
+            require(seenPaymentIds.add(id)) { "${payLabel}duplicate payment ID $id." }
+            require(workId in validWorkIds) { "${payLabel}references missing work ID $workId." }
+            require(DateUtils.isValidIsoDate(paymentDate)) { "${payLabel}invalid payment date '$paymentDate'." }
+
+            val createdAt = readOptionalNonNegativeTimestamp(obj, "createdAt", "t", payLabel) ?: System.currentTimeMillis()
 
             payments.add(
                 PaymentRecordEntity(
@@ -316,9 +459,9 @@ object BackupManager {
                     amountMinor = amountMinor,
                     paymentDate = paymentDate,
                     paidByPerson = paidBy,
-                    notes = obj.optString("notes", ""),
-                    overpaymentReason = obj.optString("overpaymentReason", ""),
-                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                    notes = obj.optString("notes", "").trim(),
+                    overpaymentReason = obj.optString("overpaymentReason", "").trim(),
+                    createdAt = createdAt,
                 )
             )
         }
@@ -331,6 +474,24 @@ object BackupManager {
             totalEarningsMinor = works.sumOf { it.agreedAmountMinor + it.tipsMinor },
             totalReceivedMinor = payments.sumOf { it.amountMinor },
         )
+    }
+
+    private fun parseStrictPositiveId(
+        obj: JSONObject,
+        key: String,
+        fieldLabel: String,
+        recLabel: String,
+    ): Long {
+        if (!obj.has(key) || obj.isNull(key)) {
+            throw IllegalArgumentException("${recLabel}missing $fieldLabel.")
+        }
+        val raw = obj.get(key)
+        if (raw is Boolean || raw !is Number) {
+            throw IllegalArgumentException("${recLabel}invalid $fieldLabel.")
+        }
+        val value = raw.toLong()
+        require(value > 0L) { "${recLabel}$fieldLabel must be greater than 0." }
+        return value
     }
 
     fun exportRecordsToCsv(

@@ -824,6 +824,40 @@ object ShiftLogIcons {
             }
         }
     }
+
+    val DownloadUpdate: ImageVector by lazy {
+        buildIcon("DownloadUpdate") {
+            path(stroke = ink, strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(12f, 4.4f)
+                verticalLineTo(14.8f)
+                moveTo(8.2f, 11.2f)
+                lineTo(12f, 15f)
+                lineTo(15.8f, 11.2f)
+                moveTo(5.2f, 15.8f)
+                verticalLineTo(18.2f)
+                curveTo(5.2f, 19.1f, 6f, 19.8f, 6.9f, 19.8f)
+                horizontalLineTo(17.1f)
+                curveTo(18f, 19.8f, 18.8f, 19.1f, 18.8f, 18.2f)
+                verticalLineTo(15.8f)
+            }
+        }
+    }
+
+    val Refresh: ImageVector by lazy {
+        buildIcon("Refresh") {
+            path(stroke = ink, strokeLineWidth = STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+                moveTo(19.2f, 12f)
+                curveTo(19.2f, 16f, 16f, 19.2f, 12f, 19.2f)
+                curveTo(8.6f, 19.2f, 5.8f, 16.9f, 5f, 13.8f)
+                moveTo(4.8f, 12f)
+                curveTo(4.8f, 8f, 8f, 4.8f, 12f, 4.8f)
+                curveTo(15.2f, 4.8f, 17.9f, 6.9f, 18.8f, 9.8f)
+                moveTo(19.2f, 5.4f)
+                verticalLineTo(9.8f)
+                horizontalLineTo(14.8f)
+            }
+        }
+    }
 }
 
 /**

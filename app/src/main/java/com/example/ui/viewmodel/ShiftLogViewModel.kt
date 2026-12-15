@@ -1,18 +1,26 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.backup.BackupManager
 import com.example.data.backup.BackupPreview
+import com.example.data.export.ReportPdfGenerator
 import com.example.data.local.ShiftLogDatabase
 import com.example.data.local.WorkWithPayments
 import com.example.data.preferences.AppPreferencesRepository
 import com.example.data.preferences.ThemeMode
 import com.example.data.preferences.UserPreferences
-import com.example.data.export.ReportPdfGenerator
 import com.example.data.repository.ShiftLogRepository
+import com.example.data.update.GitHubReleaseConfig
+import com.example.data.update.GitHubUpdateManager
+import com.example.data.update.ReleaseMetadata
+import com.example.data.update.UpdateError
+import com.example.data.update.UpdateException
+import com.example.data.update.UpdateUiState
 import com.example.domain.AdvancedAnalyticsReport
 import com.example.domain.AnalyticsEngine
 import com.example.domain.AnalyticsFilterState
@@ -26,6 +34,8 @@ import com.example.domain.MonthlyAndYearlyReportData
 import com.example.domain.PaymentHistoryRow
 import com.example.domain.PaymentStatus
 import com.example.domain.ReportPeriodType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,10 +45,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class ToastEvent(
     val message: String,
@@ -67,6 +79,7 @@ data class ReportsPeriodState(
 class ShiftLogViewModel(
     private val repository: ShiftLogRepository,
     private val preferencesRepository: AppPreferencesRepository,
+    private val updateManager: GitHubUpdateManager? = null,
 ) : ViewModel() {
 
     val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences.stateIn(
@@ -268,7 +281,7 @@ class ShiftLogViewModel(
         }
     }
 
-    // --- Advanced Analytics & Comparison (v4.0.0) ---
+    // --- Advanced Analytics & Comparison ---
     private val _analyticsFilter = MutableStateFlow(AnalyticsFilterState())
     val analyticsFilter: StateFlow<AnalyticsFilterState> = _analyticsFilter.asStateFlow()
 
@@ -364,6 +377,287 @@ class ShiftLogViewModel(
 
     private val _toasts = MutableSharedFlow<ToastEvent>(extraBufferCapacity = 4)
     val toasts: SharedFlow<ToastEvent> = _toasts.asSharedFlow()
+
+    // --- In-App Update System (GitHub Releases, isolated from financial records) ---
+    private val _updateUiState = MutableStateFlow<UpdateUiState>(UpdateUiState.Idle)
+    val updateUiState: StateFlow<UpdateUiState> = _updateUiState.asStateFlow()
+
+    private val _showUpdateDialog = MutableStateFlow(false)
+    val showUpdateDialog: StateFlow<Boolean> = _showUpdateDialog.asStateFlow()
+
+    private var hasCheckedOnLaunch = false
+    private var downloadJob: Job? = null
+    private var lastVerifiedApkPath: String? = null
+
+    fun checkForUpdatesOnLaunch() {
+        if (hasCheckedOnLaunch) return
+        hasCheckedOnLaunch = true
+        val manager = updateManager ?: return
+        viewModelScope.launch {
+            val prefs = preferencesRepository.preferences.first()
+            if (!prefs.autoCheckUpdates) return@launch
+            if (prefs.githubUpdateRepo.isBlank()) return@launch
+            performUpdateCheck(manager = manager, prefs = prefs, isManual = false)
+        }
+    }
+
+    fun checkForUpdatesManually() {
+        val manager = updateManager ?: return
+        if (_updateUiState.value is UpdateUiState.Checking ||
+            _updateUiState.value is UpdateUiState.Downloading ||
+            _updateUiState.value is UpdateUiState.Verifying
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            val prefs = preferencesRepository.preferences.first()
+            performUpdateCheck(manager = manager, prefs = prefs, isManual = true)
+        }
+    }
+
+    private suspend fun performUpdateCheck(
+        manager: GitHubUpdateManager,
+        prefs: UserPreferences,
+        isManual: Boolean,
+    ) {
+        _updateUiState.value = UpdateUiState.Checking
+        val result = manager.checkForUpdate(
+            repoSlug = prefs.githubUpdateRepo,
+            currentVersionCode = BuildConfig.VERSION_CODE,
+            currentVersionName = BuildConfig.VERSION_NAME,
+        )
+        result.onSuccess { check ->
+            val now = System.currentTimeMillis()
+            preferencesRepository.setLastUpdateCheckMillis(now)
+            if (!check.updateAvailable) {
+                _updateUiState.value = UpdateUiState.UpToDate(checkedAtMillis = now)
+                if (isManual) {
+                    showToast("SHIFTLOG is up to date (v${BuildConfig.VERSION_NAME})")
+                }
+            } else {
+                val isSkipped = !check.isMandatory && prefs.skippedVersionCode == check.metadata.versionCode
+                _updateUiState.value = UpdateUiState.UpdateAvailable(
+                    metadata = check.metadata,
+                    isMandatory = check.isMandatory,
+                )
+                if (isManual || !isSkipped) {
+                    _showUpdateDialog.value = true
+                    if (prefs.autoDownloadUpdates) {
+                        startUpdateDownload(check.metadata, check.isMandatory)
+                    }
+                }
+            }
+        }.onFailure { err ->
+            val updateError = (err as? UpdateException)?.error
+                ?: UpdateError.GitHubUnavailable(err.message)
+            if (isManual) {
+                _updateUiState.value = UpdateUiState.Error(error = updateError)
+                showToast(updateError.userMessage, isError = true)
+            } else {
+                // Keep startup check unobtrusive if offline or GitHub is temporarily unreachable
+                _updateUiState.value = UpdateUiState.Idle
+            }
+        }
+    }
+
+    fun startUpdateDownload(
+        explicitMetadata: ReleaseMetadata? = null,
+        explicitMandatory: Boolean? = null,
+    ) {
+        val manager = updateManager ?: return
+        val current = _updateUiState.value
+        val metadata = explicitMetadata ?: when (current) {
+            is UpdateUiState.UpdateAvailable -> current.metadata
+            is UpdateUiState.Error -> current.metadata
+            is UpdateUiState.ReadyToInstall -> current.metadata
+            else -> null
+        } ?: return
+        val isMandatory = explicitMandatory ?: when (current) {
+            is UpdateUiState.UpdateAvailable -> current.isMandatory
+            is UpdateUiState.Error -> current.isMandatory
+            is UpdateUiState.ReadyToInstall -> current.isMandatory
+            else -> false
+        }
+
+        downloadJob?.cancel()
+        downloadJob = viewModelScope.launch {
+            _updateUiState.value = UpdateUiState.Downloading(
+                metadata = metadata,
+                isMandatory = isMandatory,
+                bytesDownloaded = 0L,
+                totalBytes = metadata.apkSize,
+            )
+            try {
+                val res = manager.downloadAndVerifyApk(
+                    metadata = metadata,
+                    currentVersionCode = BuildConfig.VERSION_CODE,
+                    onProgress = { downloaded, total ->
+                        if (downloaded >= total && total > 0L) {
+                            _updateUiState.value = UpdateUiState.Verifying(
+                                metadata = metadata,
+                                isMandatory = isMandatory,
+                            )
+                        } else {
+                            _updateUiState.value = UpdateUiState.Downloading(
+                                metadata = metadata,
+                                isMandatory = isMandatory,
+                                bytesDownloaded = downloaded,
+                                totalBytes = total,
+                            )
+                        }
+                    },
+                )
+                res.onSuccess { verifiedFile ->
+                    lastVerifiedApkPath = verifiedFile.absolutePath
+                    _updateUiState.value = UpdateUiState.ReadyToInstall(
+                        metadata = metadata,
+                        isMandatory = isMandatory,
+                        apkFilePath = verifiedFile.absolutePath,
+                    )
+                    showToast("Update v${metadata.versionName} verified and ready to install")
+                }.onFailure { err ->
+                    val updateError = (err as? UpdateException)?.error
+                        ?: UpdateError.DownloadInterrupted(err.message)
+                    _updateUiState.value = UpdateUiState.Error(
+                        error = updateError,
+                        metadata = metadata,
+                        isMandatory = isMandatory,
+                    )
+                }
+            } catch (_: CancellationException) {
+                _updateUiState.value = UpdateUiState.UpdateAvailable(
+                    metadata = metadata,
+                    isMandatory = isMandatory,
+                )
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+    }
+
+    fun installVerifiedUpdate(onRequestInstallPermission: (Intent) -> Unit) {
+        val manager = updateManager ?: return
+        val state = _updateUiState.value
+        val (metadata, isMandatory, apkPath) = when (state) {
+            is UpdateUiState.ReadyToInstall -> Triple(state.metadata, state.isMandatory, state.apkFilePath)
+            is UpdateUiState.Error -> {
+                val meta = state.metadata ?: return
+                val cached = lastVerifiedApkPath?.takeIf { File(it).isFile }
+                if (cached == null) {
+                    startUpdateDownload(meta, state.isMandatory)
+                    return
+                }
+                Triple(meta, state.isMandatory, cached)
+            }
+            else -> return
+        }
+
+        val apkFile = File(apkPath)
+        val result = manager.launchVerifiedInstaller(
+            apkFile = apkFile,
+            expectedSha256 = metadata.sha256,
+            currentVersionCode = BuildConfig.VERSION_CODE,
+        )
+        result.onSuccess {
+            _updateUiState.value = UpdateUiState.ReadyToInstall(
+                metadata = metadata,
+                isMandatory = isMandatory,
+                apkFilePath = apkFile.absolutePath,
+            )
+        }.onFailure { err ->
+            val updateError = (err as? UpdateException)?.error
+                ?: UpdateError.IncompatibleApk(err.message ?: "Unable to install update.")
+            if (updateError is UpdateError.InstallPermissionDenied) {
+                _updateUiState.value = UpdateUiState.Error(
+                    error = updateError,
+                    metadata = metadata,
+                    isMandatory = isMandatory,
+                )
+                onRequestInstallPermission(manager.getUnknownSourcesSettingsIntent())
+            } else {
+                lastVerifiedApkPath = null
+                _updateUiState.value = UpdateUiState.Error(
+                    error = updateError,
+                    metadata = metadata,
+                    isMandatory = isMandatory,
+                )
+                showToast(updateError.userMessage, isError = true)
+            }
+        }
+    }
+
+    fun openUpdateDialog() {
+        _showUpdateDialog.value = true
+    }
+
+    fun dismissUpdateDialog() {
+        val state = _updateUiState.value
+        val isMandatory = when (state) {
+            is UpdateUiState.UpdateAvailable -> state.isMandatory
+            is UpdateUiState.Downloading -> state.isMandatory
+            is UpdateUiState.Verifying -> state.isMandatory
+            is UpdateUiState.ReadyToInstall -> state.isMandatory
+            is UpdateUiState.Error -> state.isMandatory
+            else -> false
+        }
+        if (!isMandatory) {
+            _showUpdateDialog.value = false
+        }
+    }
+
+    fun skipAvailableVersion() {
+        val state = _updateUiState.value
+        val meta = when (state) {
+            is UpdateUiState.UpdateAvailable -> if (!state.isMandatory) state.metadata else null
+            is UpdateUiState.ReadyToInstall -> if (!state.isMandatory) state.metadata else null
+            is UpdateUiState.Error -> if (!state.isMandatory) state.metadata else null
+            else -> null
+        } ?: return
+        viewModelScope.launch {
+            preferencesRepository.setSkippedVersionCode(meta.versionCode)
+            _showUpdateDialog.value = false
+            showToast("Skipped update v${meta.versionName}")
+        }
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoCheckUpdates(enabled)
+        }
+    }
+
+    fun setAutoDownloadUpdates(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoDownloadUpdates(enabled)
+        }
+    }
+
+    fun setGitHubUpdateRepo(rawRepo: String, onError: (String) -> Unit, onSaved: () -> Unit) {
+        val trimmed = rawRepo.trim()
+        if (trimmed.isEmpty()) {
+            viewModelScope.launch {
+                preferencesRepository.setGitHubUpdateRepo("")
+                _updateUiState.value = UpdateUiState.Idle
+                showToast("GitHub update repository cleared")
+                onSaved()
+            }
+            return
+        }
+        val normalized = GitHubReleaseConfig.normalizeRepoSlug(trimmed)
+        if (!GitHubReleaseConfig.isValidRepoSlug(normalized)) {
+            onError("Enter a valid GitHub repository in 'owner/repo' format (e.g. username/shiftlog).")
+            return
+        }
+        viewModelScope.launch {
+            preferencesRepository.setGitHubUpdateRepo(normalized)
+            _updateUiState.value = UpdateUiState.Idle
+            showToast("Update repository saved: $normalized")
+            onSaved()
+        }
+    }
 
     fun observeWork(workId: Long): Flow<WorkWithPayments?> = repository.observeWorkById(workId)
 
@@ -585,7 +879,7 @@ class ShiftLogViewModel(
                 _pendingRestorePreview.value = preview
             }
             .onFailure { err ->
-                showToast(err.message ?: "That is not valid JSON.", isError = true)
+                showToast(err.message ?: "Backup file is invalid or corrupted.", isError = true)
             }
     }
 
@@ -673,7 +967,8 @@ class ShiftLogViewModel(
                     val db = ShiftLogDatabase.getInstance(appContext)
                     val repo = ShiftLogRepository(db.shiftLogDao())
                     val prefs = AppPreferencesRepository(appContext)
-                    return ShiftLogViewModel(repo, prefs) as T
+                    val updater = GitHubUpdateManager.createDefault(appContext)
+                    return ShiftLogViewModel(repo, prefs, updater) as T
                 }
             }
         }

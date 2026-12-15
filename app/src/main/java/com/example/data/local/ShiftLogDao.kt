@@ -8,6 +8,29 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
+data class MergeBackupCounts(
+    val addedWorks: Int,
+    val skippedDuplicates: Int,
+)
+
+internal fun workRecordDedupeSignature(w: WorkRecordEntity): String {
+    return listOf(
+        w.workDate.trim(),
+        w.location.trim().lowercase(),
+        w.agreedAmountMinor.toString(),
+        w.takenByPerson.trim().lowercase(),
+        w.paymentResponsiblePerson.trim().lowercase(),
+    ).joinToString("|")
+}
+
+internal fun paymentRecordDedupeSignature(p: PaymentRecordEntity): String {
+    return listOf(
+        p.paymentDate.trim(),
+        p.amountMinor.toString(),
+        p.notes.trim().lowercase(),
+    ).joinToString("|")
+}
+
 @Dao
 interface ShiftLogDao {
 
@@ -106,5 +129,41 @@ interface ShiftLogDao {
         if (payments.isNotEmpty()) {
             insertPaymentsRaw(payments)
         }
+    }
+
+    /**
+     * Atomically merges non-duplicate backup works and their linked payments inside
+     * a single Room database transaction. If any validation or insert fails, Room
+     * rolls back every write so no partial imports or duplicate records can remain.
+     */
+    @Transaction
+    suspend fun mergeFromBackupAtomic(
+        works: List<WorkRecordEntity>,
+        payments: List<PaymentRecordEntity>,
+    ): MergeBackupCounts {
+        val existing = getAllWorksWithPaymentsOnce()
+        val existingSignatures = existing.map { workRecordDedupeSignature(it.work) }.toMutableSet()
+        val paymentsByOldWorkId = payments.groupBy { it.workId }
+
+        var added = 0
+        var skipped = 0
+
+        for (w in works) {
+            val sig = workRecordDedupeSignature(w)
+            if (!existingSignatures.add(sig)) {
+                skipped++
+                continue
+            }
+            val insertedWorkId = insertWork(w.copy(id = 0L))
+            val linkedPayments = paymentsByOldWorkId[w.id].orEmpty()
+            val seenPaymentSigs = mutableSetOf<String>()
+            for (p in linkedPayments) {
+                if (seenPaymentSigs.add(paymentRecordDedupeSignature(p))) {
+                    insertPayment(p.copy(id = 0L, workId = insertedWorkId))
+                }
+            }
+            added++
+        }
+        return MergeBackupCounts(addedWorks = added, skippedDuplicates = skipped)
     }
 }

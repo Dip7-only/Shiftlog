@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.export.DocumentExportHelper
 import com.example.data.export.ReportShareHelper
 import com.example.data.local.PaymentRecordEntity
 import com.example.data.local.WorkWithPayments
@@ -83,6 +84,7 @@ import com.example.ui.screens.WorkCalendarScreen
 import com.example.ui.sheets.DayDetailSheet
 import com.example.ui.sheets.PaymentFormSheet
 import com.example.ui.sheets.RestoreBackupSheet
+import com.example.ui.sheets.UpdateDialogSheet
 import com.example.ui.sheets.WorkDetailSheet
 import com.example.ui.sheets.WorkFormSheet
 import com.example.ui.theme.MidnightPlum
@@ -137,6 +139,8 @@ fun ShiftLogApp(
     val analyticsFilter by viewModel.analyticsFilter.collectAsStateWithLifecycle()
     val advancedReport by viewModel.advancedReport.collectAsStateWithLifecycle()
     val restorePreview by viewModel.pendingRestorePreview.collectAsStateWithLifecycle()
+    val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
+    val showUpdateDialog by viewModel.showUpdateDialog.collectAsStateWithLifecycle()
 
     var activeTab by remember { mutableStateOf(MainTab.HOME) }
     var workRecordsMode by remember { mutableIntStateOf(0) } // 0 = Shifts History, 1 = Payments
@@ -150,11 +154,12 @@ fun ShiftLogApp(
     var editingPayment by remember { mutableStateOf<PaymentRecordEntity?>(null) }
     var selectedDayIso by remember { mutableStateOf<String?>(null) }
 
-    // Splash & Toast state
+    // Splash & Startup Update Check (guarded to run once per app session)
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(850)
         showSplash = false
+        viewModel.checkForUpdatesOnLaunch()
     }
 
     var toastMessage by remember { mutableStateOf<String?>(null) }
@@ -187,29 +192,48 @@ fun ShiftLogApp(
                 when (type) {
                     PendingExportType.JSON_BACKUP -> {
                         val content = viewModel.generateBackupJson()
+                        val bytes = content.toByteArray(Charsets.UTF_8)
                         withContext(Dispatchers.IO) {
-                            context.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                            DocumentExportHelper.writeBytesToUri(
+                                contentResolver = context.contentResolver,
+                                uri = uri,
+                                bytes = bytes,
+                            ).getOrThrow()
                         }
                         "Backup exported"
                     }
                     PendingExportType.ALL_RECORDS_CSV -> {
                         val content = viewModel.generateRecordsCsv() ?: error("No records to export yet.")
+                        val bytes = content.toByteArray(Charsets.UTF_8)
                         withContext(Dispatchers.IO) {
-                            context.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                            DocumentExportHelper.writeBytesToUri(
+                                contentResolver = context.contentResolver,
+                                uri = uri,
+                                bytes = bytes,
+                            ).getOrThrow()
                         }
                         "Records CSV exported"
                     }
                     PendingExportType.ANALYTICS_REPORT_CSV -> {
                         val content = viewModel.generateAnalyticsReportCsv()
+                        val bytes = content.toByteArray(Charsets.UTF_8)
                         withContext(Dispatchers.IO) {
-                            context.contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                            DocumentExportHelper.writeBytesToUri(
+                                contentResolver = context.contentResolver,
+                                uri = uri,
+                                bytes = bytes,
+                            ).getOrThrow()
                         }
                         "Analytics CSV exported"
                     }
                     PendingExportType.ANALYTICS_REPORT_PDF -> {
                         val bytes = withContext(Dispatchers.Default) { viewModel.generateAnalyticsReportPdfBytes() }
                         withContext(Dispatchers.IO) {
-                            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                            DocumentExportHelper.writeBytesToUri(
+                                contentResolver = context.contentResolver,
+                                uri = uri,
+                                bytes = bytes,
+                            ).getOrThrow()
                         }
                         "Analytics PDF exported"
                     }
@@ -464,6 +488,7 @@ fun ShiftLogApp(
                                 MainTab.SETTINGS -> SettingsScreen(
                                     preferences = preferences,
                                     totalWorksCount = allWorks.size,
+                                    updateUiState = updateUiState,
                                     onBack = { activeTab = MainTab.HOME },
                                     onThemeChange = viewModel::setThemeMode,
                                     onCurrencyChange = viewModel::setCurrency,
@@ -489,6 +514,11 @@ fun ShiftLogApp(
                                         )
                                     },
                                     onUndoRestore = viewModel::undoLastRestore,
+                                    onCheckForUpdates = viewModel::checkForUpdatesManually,
+                                    onOpenUpdateDialog = viewModel::openUpdateDialog,
+                                    onAutoCheckUpdatesChange = viewModel::setAutoCheckUpdates,
+                                    onAutoDownloadUpdatesChange = viewModel::setAutoDownloadUpdates,
+                                    onSaveGitHubRepo = viewModel::setGitHubUpdateRepo,
                                     onDeleteAllData = viewModel::deleteAllData,
                                 )
                             }
@@ -692,6 +722,27 @@ fun ShiftLogApp(
                 onMerge = viewModel::confirmMergeRestore,
                 onReplace = viewModel::confirmReplaceRestore,
                 onDismiss = viewModel::dismissRestorePreview,
+            )
+        }
+
+        if (showUpdateDialog) {
+            UpdateDialogSheet(
+                state = updateUiState,
+                onStartDownload = { viewModel.startUpdateDownload() },
+                onCancelDownload = viewModel::cancelUpdateDownload,
+                onInstallUpdate = {
+                    viewModel.installVerifiedUpdate { settingsIntent ->
+                        runCatching { context.startActivity(settingsIntent) }
+                            .onFailure {
+                                viewModel.showToast(
+                                    "Enable 'Install unknown apps' for SHIFTLOG in Android Settings.",
+                                    isError = true,
+                                )
+                            }
+                    }
+                },
+                onSkipVersion = viewModel::skipAvailableVersion,
+                onDismiss = viewModel::dismissUpdateDialog,
             )
         }
 
